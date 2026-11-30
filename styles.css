@@ -1558,9 +1558,12 @@
 
 /* The Agenda's day and week notes */
 
+.ta-da-navigator .ta-da-period-card {
+	margin-inline: var(--size-4-1);
+}
+
 .ta-da-navigator .ta-da-row.is-period-note {
 	align-items: center;
-	margin-inline: var(--size-4-1);
 }
 
 .ta-da-navigator .ta-da-row-meta.is-single {

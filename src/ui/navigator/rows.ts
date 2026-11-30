@@ -131,7 +131,12 @@ export interface PeriodNoteRowModel {
 	summary: string | null;
 	open: number;
 	subtasks: { done: number; total: number } | null;
+	/** The note's first `noteCardLines` open and done box lines, as a From notes card draws them. */
+	lines: SubtaskLineModel[];
 }
+
+/** How many box lines a note's card shows at most. */
+export const noteCardLines = 6;
 
 /**
  * A coming occurrence of a repeating task in the Agenda's Repeats group. `path` is null so the row stays out of the

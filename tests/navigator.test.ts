@@ -79,6 +79,17 @@ describe("Agenda day", () => {
 		]);
 	});
 
+	it("lists the note's first six open and done box lines on its card, in order", () => {
+		const noteLines = (model: ReturnType<typeof list>) => {
+			const row = model.sections[0]?.rows[0];
+			return row?.type === "periodNote" ? row.lines.map((line) => `[${line.marker}] ${line.title}${line.date ? ` ${line.date.text}` : ""}`) : null;
+		};
+		expect(noteLines(list(day, ctx))).toEqual(["[x] Call the bank about the card", "[/] Draft the Starfall rules summary", "[ ] Book the Kombi’s roadworthy"]);
+		const body = ["- [-] Cancelled", "- [?] Icon", "- [ ] One >2026-10-01", "  - [x] Two", "- [ ] Three", "- [ ] Four", "- [ ] Five", "- [ ] Six", "- [ ] Seven"].join("\n");
+		const index = new VaultIndex([makeItem("Periodic Notes/Daily Notes/2026-10-02.md", "createdDate: 2026-10-02", body)]);
+		expect(noteLines(list(day, context(index, today)))).toEqual(["[ ] One 1 Oct", "[x] Two", "[ ] Three", "[ ] Four", "[ ] Five", "[ ] Six"]);
+	});
+
 	it("says nothing is scheduled on an empty day", () => {
 		const model = list(day, context(new VaultIndex(), today));
 		expect(describeList(model)).toEqual(["# - {Nothing scheduled}", "    periodNote | Daily note | create | 2026-10-02.md"]);

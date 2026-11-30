@@ -29,9 +29,11 @@ import {
 	type OccurrenceRowModel,
 	linkedArea,
 	type PeriodNoteRowModel,
+	noteCardLines,
 	noteRow,
 	projectIcon,
 	subtaskCards,
+	type SubtaskLineModel,
 	type TaskRowOptions,
 	taskRow,
 } from "./rows";
@@ -231,7 +233,14 @@ function periodNoteRow(ctx: ListContext, selection: AgendaSelection): PeriodNote
 		summary: note?.summary ?? null,
 		open: selection.kind === "day" && selection.date.compare(today) < 0 ? open : 0,
 		subtasks: boxes && boxes.total > 0 ? boxes : null,
+		lines: note ? noteLines(index, note, today) : [],
 	};
+}
+
+/** A note's first open and done box lines, drawn as a From notes card's. */
+function noteLines(index: VaultIndex, note: Item, today: LocalDate): SubtaskLineModel[] {
+	const lines = note.checkboxes.filter((box) => box.state === "open" || box.state === "done").slice(0, noteCardLines);
+	return subtaskCards(index, [{ path: note.path, lines, title: note.title, folder: "" }], today, { dates: "agenda" })[0]?.lines ?? [];
 }
 
 /** A week: a row for each day, then the entries due or at their deadline in it. */

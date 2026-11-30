@@ -1,6 +1,7 @@
 import { debounce, ItemView, Keymap, Menu, Notice, Platform, setIcon, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
 import { type Grouping, TagFilter } from "../../core/index/grouping";
 import { tagAt } from "../../core/index/tagQueries";
+import { checkboxState } from "../../core/model/checkbox";
 import { isLoggedPath } from "../../core/model/item";
 import type { LocalDate } from "../../core/model/localDate";
 import type { Tag } from "../../core/model/tag";
@@ -979,7 +980,8 @@ export class NavigatorView extends ItemView {
 			el.addEventListener("click", () => void this.createNote(row));
 			return el;
 		}
-		const el = parent.createDiv({ cls: "ta-da-row is-period-note" });
+		const card = parent.createDiv({ cls: "ta-da-subtask-card ta-da-period-card" });
+		const el = card.createDiv({ cls: "ta-da-row is-period-note" });
 		setIcon(el.createSpan({ cls: "ta-da-row-icon is-note-icon" }), day ? "file-text" : "calendar");
 		const main = el.createDiv({ cls: "ta-da-row-main" });
 		main.createSpan({ cls: "ta-da-row-title", text: row.name });
@@ -996,6 +998,8 @@ export class NavigatorView extends ItemView {
 		} else if (row.subtasks) {
 			el.createSpan({ cls: "ta-da-note-boxes", text: `${row.subtasks.done}/${row.subtasks.total}` });
 		}
+		const path = row.path;
+		for (const line of row.lines) this.subtaskLine(card, path, line);
 		return el;
 	}
 
@@ -1029,34 +1033,46 @@ export class NavigatorView extends ItemView {
 			folder.appendText(card.folder);
 		}
 		head.addEventListener("click", (event) => this.openPath(card.source, event));
-		for (const line of card.lines) {
-			const row = el.createDiv({ cls: "ta-da-subtask-line" });
+		for (const line of card.lines) this.subtaskLine(el, card.source, line);
+	}
+
+	/**
+	 * A card's subtask line: its box, which ticks it, the date pill, the text, which opens `source` at the line, and the
+	 * parent chip. A done line is ticked and struck, and its menu only opens it.
+	 */
+	private subtaskLine(parent: HTMLElement, source: string, line: SubtaskLineModel): void {
+		const row = parent.createDiv({ cls: "ta-da-subtask-line" });
+		const done = checkboxState(line.marker) === "done";
+		if (done) {
+			row.addClass("is-done");
+			drawCheckbox(row, "Done", `Done: ${line.title}`, null);
+		} else {
 			const box = drawCheckbox(row, line.marker === "/" ? "Doing" : "Not Started", `Complete: ${line.title}`, (event) => {
 				event.stopPropagation();
-				this.markLine(card.source, line, "done", () => {
+				this.markLine(source, line, "done", () => {
 					row.addClass("is-done");
 					box.replaceWith(drawCheckbox(row, "Done", `Done: ${line.title}`, null));
 				});
 			});
-			if (line.date) row.createSpan({ cls: `ta-da-date-pill${line.date.overdue ? " is-overdue" : ""}`, text: line.date.text, attr: { "aria-label": line.date.tooltip } });
-			const text = row.createSpan({ cls: "ta-da-subtask-text", text: line.title, attr: { title: line.title, role: "button" } });
-			text.addEventListener("click", (event) => this.openPath(card.source, event, line.lineIndex));
-			if (line.hasChildren) metaIcon(row, "list-checks").setAttribute("aria-label", "Has subtasks");
-			if (line.parent) {
-				const chip = row.createSpan({ cls: "ta-da-parent-chip", attr: { "aria-label": `In ${line.parent.title}` } });
-				if (line.parent.kind === "area") drawIcon(chip, { type: "area" });
-				else drawIcon(chip, { type: "ring", fraction: 0, ongoing: false });
-				chip.createSpan({ cls: "ta-da-parent-chip-title", text: line.parent.title });
-			}
-			row.addEventListener("contextmenu", (event) => {
-				event.preventDefault();
-				const menu = new Menu();
-				menu.addItem((item) => item.setTitle("Open at line").setIcon("file-text").onClick(() => this.openPath(card.source, undefined, line.lineIndex)));
-				menu.addItem((item) => item.setTitle("Mark done").setIcon("check").onClick(() => this.markLine(card.source, line, "done", () => row.addClass("is-done"))));
-				menu.addItem((item) => item.setTitle("Mark cancelled").setIcon("x").onClick(() => this.markLine(card.source, line, "cancelled", () => row.addClass("is-done"))));
-				menu.showAtMouseEvent(event);
-			});
 		}
+		if (line.date) row.createSpan({ cls: `ta-da-date-pill${line.date.overdue ? " is-overdue" : ""}`, text: line.date.text, attr: { "aria-label": line.date.tooltip } });
+		const text = row.createSpan({ cls: "ta-da-subtask-text", text: line.title, attr: { title: line.title, role: "button" } });
+		text.addEventListener("click", (event) => this.openPath(source, event, line.lineIndex));
+		if (line.hasChildren) metaIcon(row, "list-checks").setAttribute("aria-label", "Has subtasks");
+		if (line.parent) {
+			const chip = row.createSpan({ cls: "ta-da-parent-chip", attr: { "aria-label": `In ${line.parent.title}` } });
+			if (line.parent.kind === "area") drawIcon(chip, { type: "area" });
+			else drawIcon(chip, { type: "ring", fraction: 0, ongoing: false });
+			chip.createSpan({ cls: "ta-da-parent-chip-title", text: line.parent.title });
+		}
+		row.addEventListener("contextmenu", (event) => {
+			event.preventDefault();
+			const menu = new Menu();
+			menu.addItem((item) => item.setTitle("Open at line").setIcon("file-text").onClick(() => this.openPath(source, undefined, line.lineIndex)));
+			if (!done) menu.addItem((item) => item.setTitle("Mark done").setIcon("check").onClick(() => this.markLine(source, line, "done", () => row.addClass("is-done"))));
+			if (!done) menu.addItem((item) => item.setTitle("Mark cancelled").setIcon("x").onClick(() => this.markLine(source, line, "cancelled", () => row.addClass("is-done"))));
+			menu.showAtMouseEvent(event);
+		});
 	}
 
 	/** Sets a card line's box through the `Writer`, striking the line first; says so when nothing was written. */
