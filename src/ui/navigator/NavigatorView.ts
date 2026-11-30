@@ -205,6 +205,15 @@ export class NavigatorView extends ItemView {
 			searchEl.addEventListener("keydown", (event) => this.onSearchKey(event));
 			this.searchEl = searchEl;
 			this.navBodyEl = nav.createDiv({ cls: "ta-da-nav-body" });
+			if (this.kind === "tasks") {
+				const footer = nav.createDiv({ cls: "ta-da-nav-footer" });
+				for (const [kind, label] of [["area", "New area"], ["project", "New project"]] as const) {
+					const button = footer.createEl("button", { cls: "ta-da-nav-new" });
+					setIcon(button.createSpan({ cls: "ta-da-nav-new-icon" }), "plus");
+					button.createSpan({ text: label });
+					button.addEventListener("click", () => this.deps.newTask({ domain: { kind: "loose" }, selection: this.agenda.selection, kind }));
+				}
+			}
 		}
 
 		this.listPaneEl = root.createDiv({ cls: "ta-da-list-pane", attr: { tabindex: "0" } });
@@ -674,6 +683,7 @@ export class NavigatorView extends ItemView {
 		if (file) this.iconButton(actions, "file-text", file.label, () => this.openPath(file.path));
 		this.groupButton(actions, list);
 		this.logNowButton(actions, header);
+		if (list.domain.kind === "project") this.newTaskButton(actions);
 		for (const line of header.lines) head.createDiv({ cls: "ta-da-list-line", text: line });
 		if (header.chips.length > 0) {
 			const chips = head.createDiv({ cls: "ta-da-chips" });
@@ -754,6 +764,7 @@ export class NavigatorView extends ItemView {
 		const next = stepper.createEl("button", { attr: { "aria-label": `Next ${strip.unit}` } });
 		setIcon(next, "chevron-right");
 		next.addEventListener("click", () => this.stepAgenda(1));
+		this.newTaskButton(controls);
 
 		head.createDiv({ cls: "ta-da-strip-title", text: strip.title });
 		const grid = head.createDiv({ cls: "ta-da-strip", attr: { role: "grid" } });
@@ -775,6 +786,11 @@ export class NavigatorView extends ItemView {
 				cell.addEventListener("click", () => this.setAgenda({ selection: { kind: "day", date: day.date } }));
 			}
 		}
+	}
+
+	/** New task, filled from the list shown. */
+	private newTaskButton(parent: HTMLElement): void {
+		this.iconButton(parent, "plus", "New task", () => this.deps.newTask(this.newTaskContext()));
 	}
 
 	private iconButton(parent: HTMLElement, icon: string, label: string, onClick: (event: MouseEvent) => void): void {

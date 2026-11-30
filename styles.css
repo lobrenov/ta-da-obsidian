@@ -750,6 +750,49 @@
 	margin-bottom: var(--size-4-2);
 }
 
+/* Tasks: New area and New project, kept at the pane's foot. */
+.ta-da-navigator .ta-da-nav-body {
+	flex: 1 0 auto;
+}
+
+.ta-da-navigator .ta-da-nav-footer {
+	position: sticky;
+	bottom: calc(-1 * var(--size-4-2));
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-1);
+	margin: var(--size-4-2) calc(-1 * var(--size-4-2)) calc(-1 * var(--size-4-2));
+	padding: var(--size-4-2);
+	border-top: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+}
+
+.ta-da-navigator .ta-da-nav-new {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	height: auto;
+	padding: var(--size-4-1) var(--size-4-2);
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.ta-da-navigator .ta-da-nav-new:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+
+.ta-da-navigator .ta-da-nav-new-icon {
+	display: flex;
+}
+
+.ta-da-navigator .ta-da-nav-new-icon svg {
+	width: 14px;
+	height: 14px;
+}
+
 .ta-da-navigator .ta-da-nav-item .tree-item-self {
 	align-items: center;
 	gap: var(--size-4-2);
@@ -896,7 +939,8 @@
 	display: flex;
 }
 
-.ta-da-navigator.is-phone.is-searching .ta-da-nav-body {
+.ta-da-navigator.is-phone.is-searching .ta-da-nav-body,
+.ta-da-navigator.is-phone.is-searching .ta-da-nav-footer {
 	display: none;
 }
 

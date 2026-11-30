@@ -73,6 +73,12 @@ describe("prefillDraft", () => {
 		expect(prefillDraft({ domain: { kind: "tag", path: null }, selection: agenda.selection }, index).tags).toEqual([]);
 	});
 
+	it("makes the given type, a project keeping the shown area", () => {
+		expect(prefillDraft({ domain: { kind: "loose" }, selection: agenda.selection, kind: "area" }, index)).toEqual({ ...emptyDraft(), kind: "area" });
+		expect(prefillDraft({ domain: { kind: "loose" }, selection: agenda.selection, kind: "project" }, index)).toEqual({ ...emptyDraft(), kind: "project" });
+		expect(prefillDraft({ domain: { kind: "area", path: "Ta Da/areas/Home.md" }, selection: agenda.selection, kind: "project" }, index).parent).toEqual({ kind: "area", title: "Home" });
+	});
+
 	it("makes a task due on the Agenda's selected day, not a week", () => {
 		expect(prefillDraft(agenda, index).dueDate?.toString()).toBe("2026-10-14");
 		const week = { kind: "week" as const, week: day.isoWeek };
