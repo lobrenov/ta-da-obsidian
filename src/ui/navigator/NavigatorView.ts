@@ -1,7 +1,6 @@
 import { debounce, ItemView, Keymap, Menu, Notice, Platform, setIcon, type TFile, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
 import { type Grouping, TagFilter } from "../../core/index/grouping";
 import { tagAt } from "../../core/index/tagQueries";
-import { checkboxState } from "../../core/model/checkbox";
 import { isLoggedPath } from "../../core/model/item";
 import type { LocalDate } from "../../core/model/localDate";
 import type { Tag } from "../../core/model/tag";
@@ -984,7 +983,7 @@ export class NavigatorView extends ItemView {
 		return el;
 	}
 
-	/** A day's or week's note: its name, file and first paragraph; or, with no note, the row that creates it. */
+	/** A day's or week's note: its name and first paragraph over its listed lines; or, with no note, the row that creates it. */
 	private periodNoteRow(parent: HTMLElement, row: PeriodNoteRowModel): HTMLElement {
 		const day = row.period === "day";
 		if (row.path === null) {
@@ -1000,12 +999,7 @@ export class NavigatorView extends ItemView {
 		setIcon(el.createSpan({ cls: "ta-da-row-icon is-note-icon" }), day ? "file-text" : "calendar");
 		const main = el.createDiv({ cls: "ta-da-row-main" });
 		main.createSpan({ cls: "ta-da-row-title", text: row.name });
-		const meta = main.createDiv({ cls: "ta-da-row-meta is-single" });
-		meta.createSpan({ cls: "ta-da-note-file", text: row.file });
-		if (row.summary) {
-			meta.createSpan({ text: "·" });
-			meta.createSpan({ cls: "ta-da-note-summary", text: row.summary });
-		}
+		if (row.summary) main.createDiv({ cls: "ta-da-row-meta is-single" }).createSpan({ cls: "ta-da-note-summary", text: row.summary });
 		if (row.open > 0) {
 			const badge = el.createSpan({ cls: "ta-da-open-badge", attr: { "aria-label": `${row.open} open` } });
 			badge.createSpan({ cls: "ta-da-dot" });
@@ -1053,23 +1047,17 @@ export class NavigatorView extends ItemView {
 
 	/**
 	 * A card's subtask line: its box, which ticks it, the date pill, the text, which opens `source` at the line, and the
-	 * parent chip. A done line is ticked and struck, and its menu only opens it.
+	 * parent chip.
 	 */
 	private subtaskLine(parent: HTMLElement, source: string, line: SubtaskLineModel): void {
 		const row = parent.createDiv({ cls: "ta-da-subtask-line" });
-		const done = checkboxState(line.marker) === "done";
-		if (done) {
-			row.addClass("is-done");
-			drawCheckbox(row, "Done", `Done: ${line.title}`, null);
-		} else {
-			const box = drawCheckbox(row, line.marker === "/" ? "Doing" : "Not Started", `Complete: ${line.title}`, (event) => {
-				event.stopPropagation();
-				this.markLine(source, line, "done", () => {
-					row.addClass("is-done");
-					box.replaceWith(drawCheckbox(row, "Done", `Done: ${line.title}`, null));
-				});
+		const box = drawCheckbox(row, line.marker === "/" ? "Doing" : "Not Started", `Complete: ${line.title}`, (event) => {
+			event.stopPropagation();
+			this.markLine(source, line, "done", () => {
+				row.addClass("is-done");
+				box.replaceWith(drawCheckbox(row, "Done", `Done: ${line.title}`, null));
 			});
-		}
+		});
 		if (line.date) row.createSpan({ cls: `ta-da-date-pill${line.date.overdue ? " is-overdue" : ""}`, text: line.date.text, attr: { "aria-label": line.date.tooltip } });
 		const text = row.createSpan({ cls: "ta-da-subtask-text", text: line.title, attr: { title: line.title, role: "button" } });
 		text.addEventListener("click", (event) => this.openPath(source, event, line.lineIndex));
@@ -1084,8 +1072,8 @@ export class NavigatorView extends ItemView {
 			event.preventDefault();
 			const menu = new Menu();
 			menu.addItem((item) => item.setTitle("Open at line").setIcon("file-text").onClick(() => this.openPath(source, undefined, line.lineIndex)));
-			if (!done) menu.addItem((item) => item.setTitle("Mark done").setIcon("check").onClick(() => this.markLine(source, line, "done", () => row.addClass("is-done"))));
-			if (!done) menu.addItem((item) => item.setTitle("Mark cancelled").setIcon("x").onClick(() => this.markLine(source, line, "cancelled", () => row.addClass("is-done"))));
+			menu.addItem((item) => item.setTitle("Mark done").setIcon("check").onClick(() => this.markLine(source, line, "done", () => row.addClass("is-done"))));
+			menu.addItem((item) => item.setTitle("Mark cancelled").setIcon("x").onClick(() => this.markLine(source, line, "cancelled", () => row.addClass("is-done"))));
 			menu.showAtMouseEvent(event);
 		});
 	}

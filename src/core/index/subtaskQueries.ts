@@ -37,6 +37,11 @@ export function isListed(index: VaultIndex, box: Checkbox, item: Item): boolean 
 	return item.properties.kind === "note" || box.due !== null || (box.parent !== null && parentItem(index, box.parent) !== null);
 }
 
+/** The listed lines of one file, in file order. */
+export function noteSubtasksOf(index: VaultIndex, item: Item): Checkbox[] {
+	return item.checkboxes.filter((box) => isListed(index, box, item));
+}
+
 function cards(index: VaultIndex, keep: (item: Item, box: Checkbox) => boolean): SubtaskCard[] {
 	const found: { item: Item; lines: Checkbox[] }[] = [];
 	for (const item of index.items.values()) {

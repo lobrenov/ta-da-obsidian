@@ -79,15 +79,15 @@ describe("Agenda day", () => {
 		]);
 	});
 
-	it("lists the note's first six open and done box lines on its card, in order", () => {
+	it("lists the note's listed lines on its card, in order", () => {
 		const noteLines = (model: ReturnType<typeof list>) => {
 			const row = model.sections[0]?.rows[0];
 			return row?.type === "periodNote" ? row.lines.map((line) => `[${line.marker}] ${line.title}${line.date ? ` ${line.date.text}` : ""}`) : null;
 		};
-		expect(noteLines(list(day, ctx))).toEqual(["[x] Call the bank about the card", "[/] Draft the Starfall rules summary", "[ ] Book the Kombi’s roadworthy"]);
-		const body = ["- [-] Cancelled", "- [?] Icon", "- [ ] One >2026-10-01", "  - [x] Two", "- [ ] Three", "- [ ] Four", "- [ ] Five", "- [ ] Six", "- [ ] Seven"].join("\n");
+		expect(noteLines(list(day, ctx))).toEqual(["[/] Draft the Starfall rules summary", "[ ] Book the Kombi’s roadworthy"]);
+		const body = ["- [-] Cancelled", "- [?] Icon", "- [x] Done", "- [ ] One >2026-10-01", "  - [ ] Nested", "> - [ ] Quoted", "- [ ] Two", "- [ ] Three", "- [ ] Four", "- [ ] Five", "- [ ] Six", "- [ ] Seven"].join("\n");
 		const index = new VaultIndex([makeItem("Periodic Notes/Daily Notes/2026-10-02.md", "createdDate: 2026-10-02", body)]);
-		expect(noteLines(list(day, context(index, today)))).toEqual(["[ ] One 1 Oct", "[x] Two", "[ ] Three", "[ ] Four", "[ ] Five", "[ ] Six"]);
+		expect(noteLines(list(day, context(index, today)))).toEqual(["[ ] One 1 Oct", "[ ] Two", "[ ] Three", "[ ] Four", "[ ] Five", "[ ] Six", "[ ] Seven"]);
 	});
 
 	it("says nothing is scheduled on an empty day", () => {
@@ -111,6 +111,12 @@ describe("Agenda day", () => {
 
 describe("Agenda week", () => {
 	const week = (index: VaultIndex) => list({ kind: "agenda" }, context(index, today, { agenda: { selection: { kind: "week", week: today.isoWeek }, monthOpen: false } }));
+
+	it("shows the date of each line on the week note's card", () => {
+		const index = new VaultIndex([makeItem("Periodic Notes/Weekly Notes/2026-W40.md", "createdDate: 2026-09-28", "- [ ] Plan >2026-10-04\n- [ ] Undated")]);
+		const row = week(index).sections[0]?.rows[0];
+		expect(row?.type === "periodNote" ? row.lines.map((line) => `${line.title}${line.date ? ` ${line.date.text}` : ""}`) : null).toEqual(["Plan Sun", "Undated"]);
+	});
 
 	it("lists a row for each day, then what's due in the week with the date each is listed for", () => {
 		const model = week(loadFixtureIndex("DesignVault"));

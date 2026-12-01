@@ -3,7 +3,7 @@ import type { Occurrence, TaskGroup } from "../../core/index/queries";
 import { dailyNote, openCheckboxCount, pathForDate, pathForWeek, weekNote } from "../../core/index/dailyNotes";
 import { agendaDay, agendaWeek, allOccurrences, dayMarks, grouped, looseTasks, progress } from "../../core/index/queries";
 import { search as searchIndex } from "../../core/index/queries";
-import { looseNoteSubtasks, noteSubtasksFrom, noteSubtasksIn, noteSubtasksOn, type SubtaskCard } from "../../core/index/subtaskQueries";
+import { looseNoteSubtasks, noteSubtasksFrom, noteSubtasksIn, noteSubtasksOf, noteSubtasksOn, type SubtaskCard } from "../../core/index/subtaskQueries";
 import { tagBrowser } from "../../core/index/tagQueries";
 import type { VaultIndex } from "../../core/index/vaultIndex";
 import { type Item, subtasks as subtasksOf } from "../../core/model/item";
@@ -29,7 +29,6 @@ import {
 	type OccurrenceRowModel,
 	linkedArea,
 	type PeriodNoteRowModel,
-	noteCardLines,
 	noteRow,
 	projectIcon,
 	subtaskCards,
@@ -233,14 +232,13 @@ function periodNoteRow(ctx: ListContext, selection: AgendaSelection): PeriodNote
 		summary: note?.summary ?? null,
 		open: selection.kind === "day" && selection.date.compare(today) < 0 ? open : 0,
 		subtasks: boxes && boxes.total > 0 ? boxes : null,
-		lines: note ? noteLines(index, note, today) : [],
+		lines: note ? noteLines(index, note, today, day ? "agenda" : "elsewhere") : [],
 	};
 }
 
-/** A note's first open and done box lines, drawn as a From notes card's. */
-function noteLines(index: VaultIndex, note: Item, today: LocalDate): SubtaskLineModel[] {
-	const lines = note.checkboxes.filter((box) => box.state === "open" || box.state === "done").slice(0, noteCardLines);
-	return subtaskCards(index, [{ path: note.path, lines, title: note.title, folder: "" }], today, { dates: "agenda" })[0]?.lines ?? [];
+/** A note's listed lines, drawn as a From notes card's. */
+function noteLines(index: VaultIndex, note: Item, today: LocalDate, dates: DateRule): SubtaskLineModel[] {
+	return subtaskCards(index, [{ path: note.path, lines: noteSubtasksOf(index, note), title: note.title, folder: "" }], today, { dates })[0]?.lines ?? [];
 }
 
 /** A week: a row for each day, then the entries due or at their deadline in it. */

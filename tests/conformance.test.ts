@@ -5,8 +5,9 @@ import { VaultIndex } from "../src/core/index/vaultIndex";
 import { TagFilter, groupings, listSections, type ListSection } from "../src/core/index/grouping";
 import { type FolderNode, folderTree, notesIn } from "../src/core/index/noteQueries";
 import * as queries from "../src/core/index/queries";
-import { type SubtaskCard, looseNoteSubtasks, noteSubtasksByParent, noteSubtasksFrom, noteSubtasksIn, noteSubtasksOn } from "../src/core/index/subtaskQueries";
+import { type SubtaskCard, looseNoteSubtasks, noteSubtasksByParent, noteSubtasksFrom, noteSubtasksIn, noteSubtasksOf, noteSubtasksOn } from "../src/core/index/subtaskQueries";
 import { type TagNode, itemsTagged, tagBrowser, tagSuggestions, tagTree, untagged } from "../src/core/index/tagQueries";
+import type { Checkbox } from "../src/core/model/checkbox";
 import { type Item, isLogged, type Warning } from "../src/core/model/item";
 import { LocalDate } from "../src/core/model/localDate";
 import { parseItem } from "../src/core/parsing/parseItem";
@@ -77,11 +78,9 @@ const sectionJson = (section: ListSection): unknown => ({
 const trashedPaths = (list: TrashedItem[]): string[] => list.map((entry) => entry.item.path);
 const fromPaths = (entries: [string, unknown][]): Record<string, unknown> => Object.fromEntries(entries);
 
-const cardsJson = (cards: SubtaskCard[]): unknown =>
-	cards.map((card) => ({
-		path: card.path,
-		lines: card.lines.map((line) => ({ lineIndex: line.lineIndex, text: line.text, due: line.due === null ? null : line.due.toString(), parent: line.parent })),
-	}));
+const linesJson = (lines: Checkbox[]): unknown =>
+	lines.map((line) => ({ lineIndex: line.lineIndex, text: line.text, due: line.due === null ? null : line.due.toString(), parent: line.parent }));
+const cardsJson = (cards: SubtaskCard[]): unknown => cards.map((card) => ({ path: card.path, lines: linesJson(card.lines) }));
 
 const readExport = loadJson<ReadExport>("read.json");
 const queriesExport = loadJson<QueriesExport>("queries.json");
@@ -164,6 +163,7 @@ describe.each(queriesExport.vaults)("queries: $name", (vault) => {
 			),
 		subtasksLoose: () => cardsJson(looseNoteSubtasks(index)),
 		subtasksByParent: () => fromPaths([...noteSubtasksByParent(index)].map(([path, found]): [string, unknown] => [path, cardsJson(found)])),
+		subtasksOfFile: () => fromPaths(items.filter((item) => item.checkboxes.length > 0).map((item): [string, unknown] => [item.path, linesJson(noteSubtasksOf(index, item))])),
 		dayMarksWithoutSubtasks: () => {
 			const from = LocalDate.parse("2026-10-01") as LocalDate;
 			const through = LocalDate.parse("2026-10-31") as LocalDate;
