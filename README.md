@@ -18,7 +18,7 @@ Ta Da is a "one task, one file" based to-do list concept, with tasks, projects, 
 - **Agenda view**: a week or month strip and a day's or a week's tasks, with the daily or weekly note.
 - **Tasks and Tags views**: areas with their projects, Loose tasks, the Logbook and Trash, and the tag tree, each in a sidebar tab with grouping and a tag filter.
 - **New task menu**: a new task command for a task, project or area. I recommend binding to e.g. `CTRL / ⌘ + Shift + N`.
-- **File menu**: Move, Schedule, Set deadline, Tags and Status on one file, or on several picked rows. 
+- **File menu**: Move, Schedule, Set deadline, Tags and Status on one file, or on several picked rows. A row in the sidebar also has the file explorer's Open in new tab, Open to the right, Duplicate, Rename and Delete.
 - **Logging**: once a day, completed tasks and projects move to the Logbook and completed repeating tasks move forward.
 - **Subtasks from notes**: a checkbox line takes a due date (`>2026-10-02`) and a project or area (`@[[Ta Da MVP]]`), typed with suggestions and drawn as a pill and a chip. With the setting on, open subtasks in notes are listed as cards in the Agenda, on their project or area, or in Loose tasks.
 

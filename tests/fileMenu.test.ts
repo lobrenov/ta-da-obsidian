@@ -3,6 +3,7 @@ import { VaultIndex } from "../src/core/index/vaultIndex";
 import { makeItem } from "./support";
 
 const shown: unknown[] = [];
+const added: { title: string; section?: string; click: () => void }[] = [];
 vi.mock("obsidian", () => ({
 	TFile: class {},
 	Notice: class {},
@@ -12,6 +13,17 @@ vi.mock("obsidian", () => ({
 	Modal: class {},
 	SuggestModal: class {},
 	Menu: class {
+		addItem(add: (item: unknown) => void): void {
+			const entry = { title: "", section: undefined as string | undefined, click: () => undefined as unknown };
+			const item = {
+				setTitle: (title: string) => ((entry.title = title), item),
+				setIcon: () => item,
+				setSection: (section: string) => ((entry.section = section), item),
+				onClick: (click: () => void) => ((entry.click = click), item),
+			};
+			add(item);
+			added.push(entry);
+		}
 		showAtMouseEvent(event: unknown): void {
 			shown.push(event);
 		}
@@ -171,7 +183,7 @@ describe("a row's right-click", () => {
 		const trigger = vi.fn();
 		const leaf = {};
 		const view = Object.assign(Object.create(NavigatorView.prototype), {
-			app: { vault: { getFileByPath: (path: string) => (path === target.path ? target : null) }, workspace: { trigger } },
+			app: { vault: { getFileByPath: (path: string) => (path === target.path ? target : null) }, workspace: { trigger }, fileManager: {} },
 			leaf,
 			pickedRows: { paths: [], anchor: null },
 		});
@@ -180,6 +192,41 @@ describe("a row's right-click", () => {
 		expect(trigger).toHaveBeenCalledWith("file-menu", expect.anything(), target, "ta-da", leaf);
 		expect(shown).toEqual([event]);
 		expect(event.preventDefault).toHaveBeenCalled();
+	});
+
+	it("adds the file explorer's Open in new tab, Open to the right, Duplicate and Rename…", async () => {
+		const target = Object.assign(file("Ta Da/tasks/Trip.md"), { extension: "md" });
+		const openFile = vi.fn(async () => undefined);
+		const getLeaf = vi.fn(() => ({ openFile }));
+		const promptForFileRename = vi.fn(async () => undefined);
+		const copy = vi.fn(async (_from: unknown, path: string) => ({ path }));
+		const taken = new Set(["Ta Da/tasks/Trip.md", "Ta Da/tasks/Trip 1.md"]);
+		const view = Object.assign(Object.create(NavigatorView.prototype), {
+			app: {
+				vault: { getFileByPath: () => target, getAbstractFileByPath: (path: string) => (taken.has(path) ? {} : null), copy },
+				workspace: { trigger: vi.fn(), getLeaf },
+				fileManager: { promptForFileRename },
+			},
+			leaf: {},
+			pickedRows: { paths: [], anchor: null },
+		});
+		added.length = 0;
+		(view as unknown as { fileMenu: (path: string, event: unknown) => void }).fileMenu(target.path, { preventDefault: () => undefined });
+		expect(added.map((entry) => [entry.title, entry.section])).toEqual([
+			["Open in new tab", "open"],
+			["Open to the right", "open"],
+			["Duplicate", "action"],
+			["Rename…", "danger"],
+		]);
+		const click = (title: string) => added.find((entry) => entry.title === title)?.click();
+		click("Open in new tab");
+		click("Open to the right");
+		expect(getLeaf.mock.calls).toEqual([["tab"], ["split"]]);
+		click("Rename…");
+		expect(promptForFileRename).toHaveBeenCalledWith(target);
+		click("Duplicate");
+		await vi.waitFor(() => expect(openFile).toHaveBeenLastCalledWith({ path: "Ta Da/tasks/Trip 2.md" }));
+		expect(copy).toHaveBeenCalledWith(target, "Ta Da/tasks/Trip 2.md");
 	});
 });
 
@@ -215,7 +262,7 @@ describe("a row's right-click with picks", () => {
 		const trigger = vi.fn();
 		const leaf = {};
 		const instance = Object.assign(Object.create(NavigatorView.prototype), {
-			app: { vault: { getFileByPath: (path: string) => files.get(path) ?? null }, workspace: { trigger } },
+			app: { vault: { getFileByPath: (path: string) => files.get(path) ?? null }, workspace: { trigger }, fileManager: {} },
 			leaf,
 			pickedRows: { paths: picked, anchor: picked[0] ?? null },
 			highlight: () => undefined,
@@ -284,7 +331,8 @@ describe("Delete on the file menu", () => {
 		expect(titles("Ta Da/projects/Home.md", "file-explorer-context-menu")).not.toContain("Delete project");
 	});
 
-	it("doesn't add Delete to a task", () => {
-		expect(titles("Ta Da/tasks/Trip.md", "ta-da")).not.toContain("Delete task");
+	it("adds Delete task to a task, only for source ta-da", () => {
+		expect(titles("Ta Da/tasks/Trip.md", "ta-da")).toContain("Delete task");
+		expect(titles("Ta Da/tasks/Trip.md", "file-explorer-context-menu")).not.toContain("Delete task");
 	});
 });

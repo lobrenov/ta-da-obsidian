@@ -8,7 +8,10 @@ const { document, window } = dom.window;
 vi.mock("obsidian", () => ({
 	ItemView: class {},
 	Keymap: {},
-	Menu: class {},
+	Menu: class {
+		addItem(): void {}
+		showAtMouseEvent(): void {}
+	},
 	Modal: class {},
 	SuggestModal: class {},
 	Notice: class {},
@@ -215,7 +218,7 @@ describe("a right-click on a navigation row", () => {
 		const target = { path: "Ta Da/areas/Personal.md" };
 		const trigger = vi.fn();
 		const view = Object.assign(Object.create(NavigatorView.prototype) as object, {
-			app: { vault: { getFileByPath: () => target }, workspace: { trigger }, dragManager: undefined },
+			app: { vault: { getFileByPath: () => target }, workspace: { trigger }, fileManager: {}, dragManager: undefined },
 			deps: { taDaIndex: { index } },
 			pickedRows: { paths: ["x", "y"], anchor: null },
 			highlight: () => undefined,

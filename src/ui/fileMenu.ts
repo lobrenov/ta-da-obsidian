@@ -15,7 +15,7 @@ import type { StatusActions } from "./statusActions";
 
 /**
  * Adds the plugin's items to Obsidian's file menu (one file) and files menu (several), wherever they show, for task and
- * project files: Status…, Move…, Schedule…, Set deadline…, Tags… (one file), and Convert to project… on a task. An area has Tags… only. In the plugin's own views (source `ta-da`) a project or area also has Delete.
+ * project files: Status…, Move…, Schedule…, Set deadline…, Tags… (one file), and Convert to project… on a task. An area has Tags… only. In the plugin's own views (source `ta-da`) each also has Delete.
  */
 export function registerFileMenu(plugin: Plugin, index: VaultIndex, status: StatusActions, convert: (file: TFile) => void, writer: Writer): void {
 	const host: PickerHost = { app: plugin.app, index, today: localToday };
@@ -76,7 +76,7 @@ export function registerFileMenu(plugin: Plugin, index: VaultIndex, status: Stat
 			}
 			addTags(menu, file, item);
 			if (kind === "task") section(menu, "Convert to project…", "folder-input", () => convert(file));
-			if (kind !== "task" && source === "ta-da") {
+			if (source === "ta-da") {
 				menu.addItem((entry) =>
 					entry.setTitle(`Delete ${kind}`).setIcon("trash-2").setSection("danger").setWarning(true).onClick(() => deleteItem(plugin.app, index, file)),
 				);

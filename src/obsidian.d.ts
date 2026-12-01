@@ -19,6 +19,10 @@ declare module "obsidian" {
 		/** A vault setting by key, such as `trashOption` ("system", "local" or "none"). In Obsidian at runtime, not in its typings; guard the call. */
 		getConfig?(key: string): unknown;
 	}
+	interface FileManager {
+		/** Obsidian's Rename file prompt. In Obsidian at runtime, not in its typings; guard the call. */
+		promptForFileRename?(file: TAbstractFile): Promise<void>;
+	}
 	interface MetadataCache {
 		/** Every tag in the vault, with `#` and as written, to its use count. In Obsidian at runtime, not in its typings; guard the call. */
 		getTags?(): Record<string, number>;

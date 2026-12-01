@@ -1,4 +1,4 @@
-import { debounce, ItemView, Keymap, Menu, Notice, Platform, setIcon, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
+import { debounce, ItemView, Keymap, Menu, Notice, Platform, setIcon, type TFile, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
 import { type Grouping, TagFilter } from "../../core/index/grouping";
 import { tagAt } from "../../core/index/tagQueries";
 import { checkboxState } from "../../core/model/checkbox";
@@ -439,7 +439,8 @@ export class NavigatorView extends ItemView {
 
 	/**
 	 * Obsidian's file menu for a row's file, with the items plugins add to it: its files menu for the picks when the row
-	 * is one of several. A row that isn't picked clears the picks.
+	 * is one of several. A row that isn't picked clears the picks. One file also has the file explorer's own items: Open in
+	 * new tab, Open to the right, Duplicate and Rename….
 	 */
 	private fileMenu(path: string, event: MouseEvent): void {
 		const file = this.app.vault.getFileByPath(path);
@@ -452,9 +453,23 @@ export class NavigatorView extends ItemView {
 			this.app.workspace.trigger("files-menu", menu, files, "ta-da", this.leaf);
 		} else {
 			if (picked.length > 0) this.setPicks({ paths: [], anchor: null });
+			const { workspace, fileManager } = this.app;
+			menu.addItem((entry) => entry.setTitle("Open in new tab").setIcon("file-plus").setSection("open").onClick(() => void workspace.getLeaf("tab").openFile(file)));
+			if (!Platform.isMobile) menu.addItem((entry) => entry.setTitle("Open to the right").setIcon("separator-vertical").setSection("open").onClick(() => void workspace.getLeaf("split").openFile(file)));
+			menu.addItem((entry) => entry.setTitle("Duplicate").setIcon("files").setSection("action").onClick(() => void this.duplicate(file)));
+			if (fileManager.promptForFileRename) menu.addItem((entry) => entry.setTitle("Rename…").setIcon("pencil").setSection("danger").onClick(() => void fileManager.promptForFileRename?.(file)));
 			this.app.workspace.trigger("file-menu", menu, file, "ta-da", this.leaf);
 		}
 		menu.showAtMouseEvent(event);
+	}
+
+	/** Copies a file beside it as `<name> 1`, the next free number, and opens the copy, as the file explorer does. */
+	private async duplicate(file: TFile): Promise<void> {
+		const base = file.path.slice(0, -(file.extension.length + 1));
+		let n = 1;
+		while (this.app.vault.getAbstractFileByPath(`${base} ${n}.${file.extension}`)) n++;
+		const copy = await this.app.vault.copy(file, `${base} ${n}.${file.extension}`);
+		await this.app.workspace.getLeaf(false).openFile(copy);
 	}
 
 	/** A tag row's right-click menu: Rename tag… and Delete tag…, each asking first. */
