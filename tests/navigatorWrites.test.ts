@@ -102,6 +102,21 @@ describe("TaDaIndex.onChange", () => {
 		expect(listener).toHaveBeenCalledTimes(1);
 	});
 
+	it("calls a listener once when the first build ends, before ready resolves", async () => {
+		const { plugin } = makePlugin([file("Ta Da/tasks/A.md"), file("Ta Da/tasks/B.md")]);
+		const index = new TaDaIndex(plugin);
+		const listener = vi.fn();
+		index.onChange(listener);
+		index.start();
+		let callsAtReady = -1;
+		void index.ready.then(() => {
+			callsAtReady = listener.mock.calls.length;
+		});
+		await vi.advanceTimersByTimeAsync(500);
+		expect(callsAtReady).toBe(1);
+		expect(listener).toHaveBeenCalledTimes(1);
+	});
+
 	it("stops calling listeners when the plugin unloads", async () => {
 		const { plugin, handlers, unload } = makePlugin();
 		const index = new TaDaIndex(plugin);

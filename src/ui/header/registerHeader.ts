@@ -74,6 +74,5 @@ export function registerHeader(plugin: Plugin, taDaIndex: TaDaIndex, writer: Wri
 	plugin.registerEvent(app.vault.on("rename", (file, oldPath) => shown.rename(oldPath, file.path)));
 	/** The index changes after an edit pauses, a save, a rename or a delete; the header and the class follow it. */
 	plugin.register(taDaIndex.onChange(refresh));
-	void taDaIndex.ready.then(refresh);
 	return { refresh };
 }

@@ -76,13 +76,15 @@ export class TaDaIndex {
 		return () => this.deleteListeners.delete(listener);
 	}
 
-	/** Schedules the listeners, unless the first build is still running: it calls them once, when it ends. */
+	/** Schedules the listeners, unless the first build is still running: it calls them once, just before `ready` resolves. */
 	private changed(): void {
 		if (this.building) return;
 		window.clearTimeout(this.changeTimer);
-		this.changeTimer = window.setTimeout(() => {
-			for (const listener of [...this.listeners]) listener();
-		}, changeDelay);
+		this.changeTimer = window.setTimeout(() => this.notify(), changeDelay);
+	}
+
+	private notify(): void {
+		for (const listener of [...this.listeners]) listener();
 	}
 
 	private async build(): Promise<void> {
@@ -96,8 +98,9 @@ export class TaDaIndex {
 			if (!this.unloaded) this.built = true;
 		} finally {
 			this.building = false;
+			window.clearTimeout(this.changeTimer);
+			this.notify();
 			this.resolveReady();
-			this.changed();
 		}
 	}
 

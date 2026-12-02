@@ -41,6 +41,36 @@ export async function readTrash(adapter: DataAdapter): Promise<TrashedItem[]> {
 	return trashedItems(files);
 }
 
+/** `.trash/`'s Ta Da files and notes, read once and shared by the views; a delete in the index marks them for reading again. */
+export class Trash {
+	items: TrashedItem[] = [];
+	/** `.trash/` changed since it was last read. */
+	stale = true;
+	private reading: Promise<void> | null = null;
+	private readonly listeners = new Set<() => void>();
+
+	constructor(private readonly adapter: DataAdapter) {}
+
+	/** Calls `listener` each time a read ends. Returns a function that stops listening. */
+	onChange(listener: () => void): () => void {
+		this.listeners.add(listener);
+		return () => this.listeners.delete(listener);
+	}
+
+	/** Reads `.trash/` if it's stale, once however many ask; a read asked for during one follows it. */
+	read(): Promise<void> {
+		if (this.reading) return this.reading.then(() => this.read());
+		if (!this.stale) return Promise.resolve();
+		this.stale = false;
+		this.reading = readTrash(this.adapter).then((items) => {
+			this.items = items;
+			this.reading = null;
+			for (const listener of [...this.listeners]) listener();
+		});
+		return this.reading;
+	}
+}
+
 /** A hidden file or folder below `.trash/`. */
 function isHidden(path: string): boolean {
 	return path.split("/").slice(1).some((part) => part.startsWith("."));

@@ -55,7 +55,6 @@ export function registerLinkBoxes(plugin: Plugin, taDaIndex: TaDaIndex, enabled:
 		}
 	};
 	plugin.register(taDaIndex.onChange(refresh));
-	void taDaIndex.ready.then(refresh);
 	return () => {
 		refresh();
 		for (const draw of [...sections]) draw();

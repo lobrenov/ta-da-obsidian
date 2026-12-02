@@ -4,9 +4,8 @@ import { tagAt } from "../../core/index/tagQueries";
 import { isLoggedPath } from "../../core/model/item";
 import type { LocalDate } from "../../core/model/localDate";
 import type { Tag } from "../../core/model/tag";
-import type { TrashedItem } from "../../core/storage/trash";
 import type { TaDaIndex } from "../../TaDaIndex";
-import { readTrash } from "../../TaDaTrash";
+import type { Trash } from "../../TaDaTrash";
 import type { Writer } from "../../Writer";
 import { agendaOn, type AgendaState, type StripModel, readAgenda, rolledOver, stepSelection, writeAgenda } from "./agenda";
 import type { StatusActions } from "../statusActions";
@@ -43,6 +42,8 @@ const narrowBelow = 520;
 
 export interface NavigatorDeps {
 	taDaIndex: TaDaIndex;
+	/** `.trash/`'s items, which the Tasks view shows. */
+	trash: Trash;
 	writer: Writer;
 	status: StatusActions;
 	settings: NavigatorSettings;
@@ -70,7 +71,6 @@ export class NavigatorView extends ItemView {
 	private query = "";
 	private selected: string | null = null;
 	private pickedRows: Picks = { paths: [], anchor: null };
-	private trash: TrashedItem[] = [];
 	private today: LocalDate = localToday();
 	private paths: string[] = [];
 	/** The task and project rows shown, top to bottom: the rows that can be picked. */
@@ -78,9 +78,11 @@ export class NavigatorView extends ItemView {
 	private lastKey = "";
 	private opened = false;
 	private closed = false;
-	/** `.trash/` changed since it was last read. */
-	private trashStale = true;
-	private readonly scheduleTrash = debounce(() => void this.refreshTrash(), 1000, true);
+	private readonly scheduleTrash = debounce(() => void this.deps.trash.read(), 1000, true);
+	/** The redraw `requestRefresh` has asked for. */
+	private frame: number | null = null;
+	/** Changed while not on screen: redraws when next shown. */
+	private dirty = false;
 	/** In the narrow layout, whether the list pane (not the navigation pane) is showing. */
 	private showingList: boolean;
 	private readonly rowEls = new Map<string, HTMLElement[]>();
@@ -152,7 +154,7 @@ export class NavigatorView extends ItemView {
 		this.groupings = readGroupings(saved.groupings);
 		this.agenda = readAgenda(saved.agenda, localToday());
 		await super.setState(state, result);
-		if (this.opened) this.refresh();
+		if (this.opened) this.requestRefresh();
 	}
 
 	override async onOpen(): Promise<void> {
@@ -162,25 +164,31 @@ export class NavigatorView extends ItemView {
 		this.register(
 			this.deps.settings.onChange(() => {
 				this.applyCollapse();
-				this.refresh();
+				this.requestRefresh();
 			}),
 		);
-		this.register(this.deps.taDaIndex.onChange(() => this.refresh()));
+		this.register(this.deps.taDaIndex.onChange(() => this.requestRefresh()));
+		if (this.kind === "tasks") this.register(this.deps.trash.onChange(() => this.requestRefresh()));
 		this.registerEvent(this.app.workspace.on("file-open", (file) => this.select(file?.path ?? null, true)));
 		this.register(
 			this.deps.taDaIndex.onDeleted(() => {
-				this.trashStale = true;
 				this.maybeRefreshTrash();
 			}),
 		);
 		this.register(() => this.scheduleTrash.cancel());
+		this.register(() => window.cancelAnimationFrame(this.frame ?? 0));
+		const shown = new ResizeObserver(() => {
+			if (this.dirty) this.requestRefresh();
+		});
+		shown.observe(this.containerEl);
+		this.register(() => shown.disconnect());
 		this.registerInterval(window.setInterval(() => this.rollOver(), 60_000));
 		this.selected = this.app.workspace.getActiveFile()?.path ?? null;
 		await this.deps.taDaIndex.ready;
 		if (this.closed) return;
 		this.opened = true;
-		if (this.kind === "tasks") await this.refreshTrash();
-		else this.refresh();
+		this.requestRefresh();
+		if (this.kind === "tasks") void this.deps.trash.read();
 	}
 
 	override async onClose(): Promise<void> {
@@ -268,7 +276,7 @@ export class NavigatorView extends ItemView {
 
 	private context(): ListContext {
 		const { dailyNotes } = this.deps.settings;
-		return { index: this.deps.taDaIndex.index, today: this.today, trash: this.trash, agenda: this.agenda, notes: { names: this.deps.settings.names, weekNotes: dailyNotes.weekNotes, noteSubtasks: this.deps.settings.noteSubtasks } };
+		return { index: this.deps.taDaIndex.index, today: this.today, trash: this.deps.trash.items, agenda: this.agenda, notes: { names: this.deps.settings.names, weekNotes: dailyNotes.weekNotes, noteSubtasks: this.deps.settings.noteSubtasks } };
 	}
 
 	/** Whether the Trash count or list is on screen: in Tasks, the navigation pane shows when wide, or when the list isn't showing. */
@@ -278,21 +286,23 @@ export class NavigatorView extends ItemView {
 
 	/** Reads `.trash/` later, if it changed and something on screen shows it. */
 	private maybeRefreshTrash(): void {
-		if (this.trashStale && this.opened && this.wantsTrash()) this.scheduleTrash();
+		if (this.deps.trash.stale && this.opened && this.wantsTrash()) this.scheduleTrash();
 	}
 
-	private async refreshTrash(): Promise<void> {
-		if (this.closed) return;
-		this.trashStale = false;
-		const trash = await readTrash(this.app.vault.adapter);
-		if (this.closed) return;
-		this.trash = trash;
-		this.refresh();
+	/** Redraws on the next frame, once however often it's asked; a view not on screen redraws when it's next shown. */
+	private requestRefresh(): void {
+		if (this.frame !== null) return;
+		this.frame = window.requestAnimationFrame(() => {
+			this.frame = null;
+			if (this.containerEl.isShown()) this.refresh();
+			else this.dirty = true;
+		});
 	}
 
 	/** Redraws both panes from the index. */
 	private refresh(): void {
 		if (!this.opened) return;
+		this.dirty = false;
 		const today = localToday();
 		if (!today.equals(this.today)) this.agenda = { ...this.agenda, selection: rolledOver(this.agenda.selection, this.today, today) };
 		this.today = today;
@@ -313,7 +323,7 @@ export class NavigatorView extends ItemView {
 
 	/** Redraws once the date changes. */
 	private rollOver(): void {
-		if (!localToday().equals(this.today)) this.refresh();
+		if (!localToday().equals(this.today)) this.requestRefresh();
 	}
 
 	private save(): void {

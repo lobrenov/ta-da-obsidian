@@ -7,6 +7,7 @@ import { DailyLog } from "./DailyLog";
 import { Logbook } from "./Logbook";
 import { SettingsStore, type TaDaData } from "./settingsData";
 import { TaDaIndex } from "./TaDaIndex";
+import { Trash } from "./TaDaTrash";
 import { localToday } from "./ui/dates";
 import { openConvertModal } from "./ui/convert/ConvertModal";
 import { registerFileMenu } from "./ui/fileMenu";
@@ -24,6 +25,7 @@ export default class TaDaPlugin extends Plugin {
 	statusActions!: StatusActions;
 	logbook!: Logbook;
 	dailyLog!: DailyLog;
+	trash!: Trash;
 	store = new SettingsStore(this, vaultSettingsFiles(this.app));
 	/** The settings the header and navigator read; `data.json` holds all but `dailyNotes`, `taskLinkBoxes` and `noteSubtasks`. */
 	override settings: TaDaData = this.store.data;
@@ -32,6 +34,13 @@ export default class TaDaPlugin extends Plugin {
 		await this.store.load();
 		this.taDaIndex = new TaDaIndex(this);
 		this.taDaIndex.start();
+		const trash = new Trash(this.app.vault.adapter);
+		this.trash = trash;
+		this.register(
+			this.taDaIndex.onDeleted(() => {
+				trash.stale = true;
+			}),
+		);
 		this.writer = new Writer(this.app, (file, text) => this.taDaIndex.edited(file, text));
 		const logbook = new Logbook(this.app, this.taDaIndex.index, this.writer, localToday, (file, text) => this.taDaIndex.sync(file, text), (path) => this.taDaIndex.drop(path));
 		this.logbook = logbook;
