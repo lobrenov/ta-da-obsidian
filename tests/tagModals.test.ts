@@ -194,16 +194,16 @@ describe("a right-click on a tag row", () => {
 		return event;
 	}
 
-	it("opens a menu: Rename tag… (pencil), a separator, Delete tag… (trash, warning)", () => {
+	it("opens a menu: Rename (pencil), a separator, Delete (trash, warning)", () => {
 		menus.length = 0;
 		modals.length = 0;
 		const event = row({ kind: "tag", path: "work" });
 		expect(event.defaultPrevented).toBe(true);
 		expect(menus[0]?.shown).toBe(true);
 		expect(menus[0]?.entries).toEqual([
-			{ title: "Rename tag…", icon: "pencil", warning: false, click: expect.any(Function) },
+			{ title: "Rename", icon: "pencil", warning: false, click: expect.any(Function) },
 			"separator",
-			{ title: "Delete tag…", icon: "trash", warning: true, click: expect.any(Function) },
+			{ title: "Delete", icon: "trash", warning: true, click: expect.any(Function) },
 		]);
 	});
 

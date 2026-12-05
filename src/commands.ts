@@ -34,7 +34,7 @@ export function fileTargets(app: App, index: VaultIndex): FileTargets | null {
 /** What the commands need from the plugin. */
 export type CommandsPlugin = Plugin & { taDaIndex: TaDaIndex; writer: Writer; statusActions: StatusActions };
 
-/** New task, Complete, Move to project or area, Schedule, Set deadline, Convert task to project, and Extract subtask to task. None has a default hotkey. */
+/** New task, Complete, Move to project or area, Schedule, Deadline, Convert task to project, and Extract subtask to task. None has a default hotkey. */
 /** Returns the New task action, for the views' header buttons. */
 export function registerCommands(plugin: CommandsPlugin): { newTask: (context?: NewTaskContext) => void } {
 	const { app } = plugin;
@@ -68,7 +68,7 @@ export function registerCommands(plugin: CommandsPlugin): { newTask: (context?: 
 		},
 	});
 
-	/** The files Move, Schedule and Set deadline act on, and what they are. */
+	/** The files Move, Schedule and Deadline act on, and what they are. */
 	const targets = (): FileTargets | null => fileTargets(app, index);
 	plugin.addCommand({
 		id: "move-to-project-or-area",
@@ -82,7 +82,7 @@ export function registerCommands(plugin: CommandsPlugin): { newTask: (context?: 
 	});
 	for (const [id, name, key] of [
 		["schedule", "Schedule", "dueDate"],
-		["set-deadline", "Set deadline", "deadline"],
+		["set-deadline", "Deadline", "deadline"],
 	] as const) {
 		plugin.addCommand({
 			id,

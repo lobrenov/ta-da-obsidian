@@ -481,7 +481,7 @@ export class NavigatorView extends ItemView {
 		await this.app.workspace.getLeaf(false).openFile(copy);
 	}
 
-	/** A tag row's right-click menu: Rename tag… and Delete tag…, each asking first. */
+	/** A tag row's right-click menu: Rename and Delete, each asking first. */
 	private tagMenu(path: string, event: MouseEvent): void {
 		const index = this.deps.taDaIndex.index;
 		const tag = tagAt(index, path);
@@ -489,12 +489,12 @@ export class NavigatorView extends ItemView {
 		event.preventDefault();
 		const menu = new Menu();
 		menu.addItem((entry) =>
-			entry.setTitle("Rename tag…").setIcon("pencil").onClick(() => new RenameTagModal(this.app, tag, carrierCount(index, tag), (to) => void this.editTag(tag, to)).open()),
+			entry.setTitle("Rename").setIcon("pencil").onClick(() => new RenameTagModal(this.app, tag, carrierCount(index, tag), (to) => void this.editTag(tag, to)).open()),
 		);
 		menu.addSeparator();
 		menu.addItem((entry) =>
 			entry
-				.setTitle("Delete tag…")
+				.setTitle("Delete")
 				.setIcon("trash")
 				.setWarning(true)
 				.onClick(() => new DeleteTagModal(this.app, tag, carrierCount(index, tag), () => void this.editTag(tag, null)).open()),

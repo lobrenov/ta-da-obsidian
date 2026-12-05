@@ -105,7 +105,7 @@ function setup() {
 	}, set, setAll, convert, names, handler };
 }
 
-describe("the file menu's Status…", () => {
+describe("the file menu's Status", () => {
 	it("registers on file-menu", () => {
 		expect(setup().names).toEqual(["file-menu", "files-menu"]);
 	});
@@ -113,8 +113,8 @@ describe("the file menu's Status…", () => {
 	it("is added to a task with every status but Ongoing, the current one checked", () => {
 		const { open } = setup();
 		const [status, ...rest] = open("Ta Da/tasks/Trip.md");
-		expect(rest.map((entry) => entry.title)).toEqual(["Move…", "Schedule…", "Set deadline…", "Tags…", "Convert to project…"]);
-		expect(status?.title).toBe("Status…");
+		expect(rest.map((entry) => entry.title)).toEqual(["Move", "Schedule", "Deadline", "Tags", "Convert to project"]);
+		expect(status?.title).toBe("Status");
 		expect(status?.section).toBe("ta-da");
 		expect(status?.sub.map((entry) => entry.title)).toEqual(["Not started", "Doing", "Blocked", "|", "Done", "Cancelled"]);
 		expect(status?.sub.filter((entry) => entry.checked).map((entry) => entry.title)).toEqual(["Doing"]);
@@ -149,7 +149,7 @@ describe("the file menu's Status…", () => {
 		expect(sub.filter((entry) => entry.checked).map((entry) => entry.title)).toEqual(["Ongoing"]);
 	});
 
-	it("adds Convert to project… after Status… in the same section on a task, and opens it for the file", () => {
+	it("adds Convert to project after Status in the same section on a task, and opens it for the file", () => {
 		const { open, convert } = setup();
 		const [status, , , , , convertItem] = open("Ta Da/tasks/Trip.md");
 		expect(convertItem?.section).toBe(status?.section);
@@ -157,8 +157,8 @@ describe("the file menu's Status…", () => {
 		expect(convert).toHaveBeenCalledWith(expect.objectContaining({ path: "Ta Da/tasks/Trip.md" }));
 	});
 
-	it("does not offer Convert to project… on a project", () => {
-		expect(setup().open("Ta Da/projects/Home.md").map((entry) => entry.title)).toEqual(["Status…", "Move…", "Schedule…", "Set deadline…", "Tags…"]);
+	it("does not offer Convert to project on a project", () => {
+		expect(setup().open("Ta Da/projects/Home.md").map((entry) => entry.title)).toEqual(["Status", "Move", "Schedule", "Deadline", "Tags"]);
 	});
 
 	it("is not added for other files or for folders", () => {
@@ -232,15 +232,15 @@ describe("a row's right-click", () => {
 
 describe("the files menu", () => {
 	const titles = (paths: string[]) => setup().openAll(paths).map((entry) => entry.title);
-	const all = ["Status…", "Move…", "Schedule…", "Set deadline…"];
+	const all = ["Status", "Move", "Schedule", "Deadline"];
 
 	it("offers every item for tasks only and for projects only", () => {
 		expect(titles(["Ta Da/tasks/Trip.md", "Ta Da/tasks/Water.md"])).toEqual(all);
 		expect(titles(["Ta Da/projects/Home.md"])).toEqual(all);
 	});
 
-	it("leaves Move… out of a mix of tasks and projects", () => {
-		expect(titles(["Ta Da/tasks/Trip.md", "Ta Da/projects/Home.md"])).toEqual(["Status…", "Schedule…", "Set deadline…"]);
+	it("leaves Move out of a mix of tasks and projects", () => {
+		expect(titles(["Ta Da/tasks/Trip.md", "Ta Da/projects/Home.md"])).toEqual(["Status", "Schedule", "Deadline"]);
 	});
 
 	it("offers nothing when a file in the set isn't a Ta Da task or project", () => {
@@ -319,15 +319,15 @@ describe("picking a row", () => {
 describe("Delete on the file menu", () => {
 	const titles = (path: string, source?: string) => setup().open(path, source).map((entry) => entry.title);
 
-	it("gives an area Tags… only, and no Delete outside the plugin's views", () => {
-		expect(titles("Ta Da/areas/Personal.md")).toEqual(["Tags…"]);
-		expect(titles("Ta Da/areas/Personal.md", "file-explorer-context-menu")).toEqual(["Tags…"]);
+	it("gives an area Tags only, and no Delete outside the plugin's views", () => {
+		expect(titles("Ta Da/areas/Personal.md")).toEqual(["Tags"]);
+		expect(titles("Ta Da/areas/Personal.md", "file-explorer-context-menu")).toEqual(["Tags"]);
 	});
 
 	it("adds Delete area and Delete project as a warning in the danger section, only for source ta-da", () => {
 		const [, remove] = setup().open("Ta Da/areas/Personal.md", "ta-da");
 		expect(remove).toMatchObject({ title: "Delete area", icon: "trash-2", section: "danger", warning: true });
-		expect(titles("Ta Da/projects/Home.md", "ta-da")).toEqual(["Status…", "Move…", "Schedule…", "Set deadline…", "Tags…", "Delete project"]);
+		expect(titles("Ta Da/projects/Home.md", "ta-da")).toEqual(["Status", "Move", "Schedule", "Deadline", "Tags", "Delete project"]);
 		expect(titles("Ta Da/projects/Home.md", "file-explorer-context-menu")).not.toContain("Delete project");
 	});
 

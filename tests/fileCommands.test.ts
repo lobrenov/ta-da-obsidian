@@ -54,10 +54,10 @@ function setup(active: string | null, picks?: string[]) {
 	return { command, filesOf };
 }
 
-describe("Schedule, Set deadline and Move to project or area", () => {
+describe("Schedule, Deadline and Move to project or area", () => {
 	it("are sentence case with no default hotkey", () => {
 		const { command } = setup(null);
-		expect([command("schedule").name, command("set-deadline").name]).toEqual(["Schedule", "Set deadline"]);
+		expect([command("schedule").name, command("set-deadline").name]).toEqual(["Schedule", "Deadline"]);
 		for (const id of ["schedule", "set-deadline", "move-to-project-or-area"]) expect(command(id).hotkeys).toBeUndefined();
 	});
 
