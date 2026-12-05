@@ -81,6 +81,7 @@ function setup() {
 		makeItem("Ta Da/tasks/Water.md", "type: task\nstatus: Doing\ndueDate: 2026-10-05\nrepeat: every week on Mon"),
 		makeItem("Ta Da/tasks/Last.md", "type: task\nstatus: Doing\ndueDate: 2026-10-05\nrepeat: every week until 2026-10-06"),
 		makeItem("Ta Da/areas/Personal.md", "type: area"),
+		makeItem("Ta Da/logbook/2026-10/Done.md", "type: task\nstatus: Done"),
 		makeItem("Notes/Plain.md", ""),
 	]);
 	const handlers = new Map<string, (menu: unknown, file: unknown) => void>();
@@ -113,7 +114,7 @@ describe("the file menu's Status", () => {
 	it("is added to a task with every status but Ongoing, the current one checked", () => {
 		const { open } = setup();
 		const [status, ...rest] = open("Ta Da/tasks/Trip.md");
-		expect(rest.map((entry) => entry.title)).toEqual(["Move", "Schedule", "Deadline", "Tags", "Convert to project"]);
+		expect(rest.map((entry) => entry.title)).toEqual(["Move", "Schedule", "Deadline", "Tags", "Convert to project", "Convert to note"]);
 		expect(status?.title).toBe("Status");
 		expect(status?.section).toBe("ta-da");
 		expect(status?.sub.map((entry) => entry.title)).toEqual(["Not started", "Doing", "Blocked", "|", "Done", "Cancelled"]);
@@ -155,6 +156,10 @@ describe("the file menu's Status", () => {
 		expect(convertItem?.section).toBe(status?.section);
 		convertItem?.click();
 		expect(convert).toHaveBeenCalledWith(expect.objectContaining({ path: "Ta Da/tasks/Trip.md" }));
+	});
+
+	it("does not offer Convert to note on a logged task", () => {
+		expect(setup().open("Ta Da/logbook/2026-10/Done.md").map((entry) => entry.title)).not.toContain("Convert to note");
 	});
 
 	it("does not offer Convert to project on a project", () => {

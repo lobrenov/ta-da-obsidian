@@ -5,7 +5,7 @@ import type { LocalDate } from "../core/model/localDate";
 import type { Status } from "../core/model/status";
 import { splitFrontmatter } from "../core/parsing/frontmatterSplitter";
 import { filename } from "../core/writing/fileNaming";
-import { text as convertedText } from "../core/writing/noteConversion";
+import { text as convertedText, noteText } from "../core/writing/noteConversion";
 import type { Parent } from "../core/writing/parent";
 import { type Extract, extractAll, taskText } from "../core/writing/subtaskExtraction";
 import { projectFolder } from "../core/storage/vault";
@@ -53,36 +53,61 @@ export function projectPath({ app, index }: Pick<ConvertHost, "app" | "index">, 
  * project's file, as one edit through the `Writer`. Resolves to whether the file is now a project.
  */
 export async function convertToProject(host: ConvertHost, file: TFile, choice: ConvertChoice): Promise<boolean> {
-	const { app, writer } = host;
-	const { vault } = app;
-	const title = file.basename;
+	const { app } = host;
 	const today = host.today();
+	const moved = await rewriteAndMove(host, file, "project", (current) => convertedText(current, "project", choice.status, choice.area, today), async () => {
+		await ensureFolder(app.vault, projectFolder);
+		await app.fileManager.renameFile(file, projectPath(host, file));
+	});
+	if (moved && choice.extractSubtasks) await extractSubtasks(host, file);
+	return moved;
+}
+
+/** Where the task's file moves as a note: the vault's top level, its name numbered against that folder. */
+export function notePath({ app }: Pick<ConvertHost, "app">, file: TFile): string {
+	return filename(file.basename, app.vault.getRoot().children.map((child) => child.name));
+}
+
+/**
+ * Convert to note: the task's frontmatter loses its task keys (`noteText`), then the file moves to the vault's top level,
+ * its name numbered there; the move failing puts the text back. Resolves to whether the file is now a note.
+ */
+export function convertToNote(host: Pick<ConvertHost, "app" | "writer">, file: TFile): Promise<boolean> {
+	return rewriteAndMove(host, file, "note", noteText, () => host.app.fileManager.renameFile(file, notePath(host, file)));
+}
+
+/** Rewrites the task's text with `rewrite`, then runs `move`; a failed move puts the text back. Resolves to whether it moved. */
+async function rewriteAndMove(
+	{ writer }: Pick<ConvertHost, "writer">,
+	file: TFile,
+	kind: "project" | "note",
+	rewrite: (text: string) => string,
+	move: () => Promise<void>,
+): Promise<boolean> {
+	const title = file.basename;
 	let original = "";
 	let converted = "";
 	try {
 		await writer.apply(file, (current) => {
 			original = current;
-			converted = convertedText(current, "project", choice.status, choice.area, today);
+			converted = rewrite(current);
 			return converted;
 		});
 	} catch (error) {
-		new Notice(`Couldn't convert “${title}” to a project: ${message(error)}`);
+		new Notice(`Couldn't convert “${title}” to a ${kind}: ${message(error)}`);
 		return false;
 	}
 
 	try {
-		await ensureFolder(vault, projectFolder);
-		await app.fileManager.renameFile(file, projectPath(host, file));
+		await move();
 	} catch (error) {
 		const restored = await writer.apply(file, (current) => (current === converted ? original : null)).then(
-			(done) => (done ? "It's still a task." : "Its file was changed to a project but not moved."),
-			(failure: unknown) => `Its file was changed to a project but not moved, and putting it back failed: ${message(failure)}`,
+			(done) => (done ? "It's still a task." : `Its file was changed to a ${kind} but not moved.`),
+			(failure: unknown) => `Its file was changed to a ${kind} but not moved, and putting it back failed: ${message(failure)}`,
 		);
-		new Notice(`Couldn't convert “${title}” to a project: ${message(error)} ${restored}`);
+		new Notice(`Couldn't convert “${title}” to a ${kind}: ${message(error)} ${restored}`);
 		return false;
 	}
-
-	if (choice.extractSubtasks) await extractSubtasks(host, file);
 	return true;
 }
 

@@ -93,6 +93,8 @@ function run(testCase: WriteCase, today: LocalDate): unknown {
 			return frontmatter.setProperty(args.key as string, propertyValue(args.value as JsonValue), input);
 		case "FrontmatterEditor.clear":
 			return frontmatter.clearProperty(args.key as string, input);
+		case "FrontmatterEditor.remove":
+			return frontmatter.removeProperty(args.key as string, input);
 		case "FrontmatterEditor.insertAtTop": {
 			const keys = (args.keys as { key: string; value: JsonValue }[]).map(({ key, value }) => ({ key, value: propertyValue(value) }));
 			return frontmatter.insertAtTop(keys, input);
@@ -149,6 +151,8 @@ function run(testCase: WriteCase, today: LocalDate): unknown {
 			return subtaskLine.setParent(nullable(args.title), input, args.line as number);
 		case "NoteConversion.text":
 			return noteConversion.text(input, args.kind as Kind, args.status as Status, args.parent as Parent | null, today);
+		case "NoteConversion.noteText":
+			return noteConversion.noteText(input);
 		default:
 			throw new Error(`Unknown op ${op}`);
 	}

@@ -2,10 +2,10 @@ import type { Kind } from "../model/item";
 import type { LocalDate } from "../model/localDate";
 import type { Status } from "../model/status";
 import { setStatus } from "./completion";
-import { clearProperty, hasProperty, hasValue, insertAtTop, type PropertyValue, setProperty } from "./frontmatterEditor";
+import { clearProperty, hasProperty, hasValue, insertAtTop, type PropertyValue, removeProperty, setProperty } from "./frontmatterEditor";
 import type { Parent } from "./parent";
 
-/** The frontmatter a note gets when it's converted to a task, project or area. The body is untouched. */
+/** The frontmatter a note gets when it's converted to a task, project or area, and a task's when it's converted to a note. The body is untouched. */
 
 /**
  * The keys converting writes, in order: `type`, `status` (not for an area), the parent's link (a task's project or
@@ -45,4 +45,12 @@ export function text(source: string, kind: Kind, status: Status, parent: Parent 
 		if (!all.some((entry) => entry.key === key)) result = clearProperty(key, result);
 	}
 	return kind === "area" ? result : setStatus(status, result, today);
+}
+
+/** The keys converting a task to a note removes. `createdDate`, `tags` and any other key stay. */
+export const taskKeys = ["type", "status", "project", "area", "dueDate", "deadline", "completedDate", "repeat"];
+
+/** The task's text as a note: `taskKeys` removed, with their continuation lines. */
+export function noteText(source: string): string {
+	return taskKeys.reduce((text, key) => removeProperty(key, text), source);
 }

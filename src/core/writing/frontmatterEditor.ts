@@ -99,6 +99,16 @@ export function clearProperty(key: string, text: string): string {
 	return file.text;
 }
 
+/** Removes an existing key and its continuation lines. A missing key stays missing. */
+export function removeProperty(key: string, text: string): string {
+	const file = new Lines(text);
+	const closing = closingFence(file);
+	const range = closing === null ? null : keyRange(key, file, closing);
+	if (!range) return text;
+	file.lines.splice(range.start, range.end - range.start);
+	return file.text;
+}
+
 // Locating
 
 /** The closing `---` line, when line 0 opens frontmatter. */

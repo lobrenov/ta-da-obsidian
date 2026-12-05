@@ -12,7 +12,7 @@ vi.mock("obsidian", () => ({
 	},
 }));
 
-const { convertDefaults, convertToProject, projectPath } = await import("../src/ui/convertTask");
+const { convertDefaults, convertToNote, convertToProject, projectPath } = await import("../src/ui/convertTask");
 
 const today = LocalDate.parse("2026-10-26") as LocalDate;
 const task = '---\ntype: task\nstatus: Doing\nproject: "[[Holiday]]"\n---\nIntro\n- [ ] Book flights\n  - detail\n- [x] Pack\n';
@@ -27,6 +27,7 @@ interface Options {
 	restoreFails?: boolean;
 	projects?: string[];
 	tasks?: string[];
+	root?: string[];
 }
 
 /** A vault holding one task file, with every write logged in order. */
@@ -55,6 +56,7 @@ function setup(options: Options = {}) {
 	};
 	const app = {
 		vault: {
+			getRoot: () => ({ children: (options.root ?? []).map((name) => ({ name })) }),
 			getFolderByPath: (path: string) => (path === "Ta Da/projects" ? projectFolder : path === "Ta Da/tasks" ? taskFolder : { children: [] }),
 			createFolder: vi.fn(async () => undefined),
 			read: vi.fn(async () => state.text),
@@ -87,6 +89,25 @@ function setup(options: Options = {}) {
 }
 
 beforeEach(() => void (notices.length = 0));
+
+describe("convertToNote", () => {
+	it("removes the task keys and moves the file to the top level, its name numbered there", async () => {
+		const run = setup({ text: '---\ntype: task\nstatus: Doing\nproject: "[[Holiday]]"\ncreatedDate: 2026-10-01\ntags: []\n---\nIntro\n', root: ["Trip.md"] });
+		expect(await convertToNote(run.host, run.file)).toBe(true);
+		expect(run.log).toEqual(["rewrite", "rename"]);
+		expect(run.app.fileManager.renameFile).toHaveBeenCalledWith(run.file, "Trip 2.md");
+		expect(run.state.text).toBe("---\ncreatedDate: 2026-10-01\ntags: []\n---\nIntro\n");
+		expect(notices).toEqual([]);
+	});
+
+	it("puts the task's text back when the move fails", async () => {
+		const run = setup({ renameFails: true });
+		expect(await convertToNote(run.host, run.file)).toBe(false);
+		expect(run.log).toEqual(["rewrite", "restore"]);
+		expect(run.state.text).toBe(task);
+		expect(notices).toEqual(["Couldn't convert “Trip” to a note: exists It's still a task."]);
+	});
+});
 
 describe("convertToProject", () => {
 	it("rewrites the frontmatter, moves the file, makes the tasks, then removes their lines", async () => {

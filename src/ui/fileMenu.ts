@@ -1,9 +1,10 @@
 import { type Menu, type Plugin, TFile } from "obsidian";
 import type { VaultIndex } from "../core/index/vaultIndex";
-import type { Item } from "../core/model/item";
+import { isLogged, type Item } from "../core/model/item";
 import { isClosed, statusChoices } from "../core/model/status";
 import type { Edit, Writer } from "../Writer";
 import { localToday } from "./dates";
+import { convertToNote } from "./convertTask";
 import { deleteItem } from "./deleteFiles";
 import { fileSetKind } from "./fileActions";
 import { dateFiles, moveFiles, writeEdit } from "./fileEdits";
@@ -15,7 +16,7 @@ import type { StatusActions } from "./statusActions";
 
 /**
  * Adds the plugin's items to Obsidian's file menu (one file) and files menu (several), wherever they show, for task and
- * project files: Status, Move, Schedule, Deadline, Tags (one file), and Convert to project on a task. An area has Tags only. In the plugin's own views (source `ta-da`) each also has Delete.
+ * project files: Status, Move, Schedule, Deadline, Tags (one file), and Convert to project and, unless it's logged, Convert to note on a task. An area has Tags only. In the plugin's own views (source `ta-da`) each also has Delete.
  */
 export function registerFileMenu(plugin: Plugin, index: VaultIndex, status: StatusActions, convert: (file: TFile) => void, writer: Writer): void {
 	const host: PickerHost = { app: plugin.app, index, today: localToday };
@@ -76,6 +77,7 @@ export function registerFileMenu(plugin: Plugin, index: VaultIndex, status: Stat
 			}
 			addTags(menu, file, item);
 			if (kind === "task") section(menu, "Convert to project", "folder-input", () => convert(file));
+			if (kind === "task" && !isLogged(item)) section(menu, "Convert to note", "file-text", () => void convertToNote({ app: plugin.app, writer }, file));
 			if (source === "ta-da") {
 				menu.addItem((entry) =>
 					entry.setTitle(`Delete ${kind}`).setIcon("trash-2").setSection("danger").setWarning(true).onClick(() => deleteItem(plugin.app, index, file)),
