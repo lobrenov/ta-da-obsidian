@@ -14,6 +14,7 @@ import { tagLeaf } from "../../core/model/tag";
 import { type TrashedItem, contentsOf } from "../../core/storage/trash";
 import { linkTitle } from "../../core/model/wikiLink";
 import { type AgendaSelection, type AgendaState, buildStrip, type NoteSettings, type StripModel } from "./agenda";
+import { type DateReading, matchDate, selectionTitle } from "./dateSearch";
 import { shortWeekday } from "./dates";
 import { occurrenceHelp, occurrenceLabel } from "../repeatWording";
 import { type Domain, domainKey, type GroupedList, groupingOf, type Groupings } from "./domain";
@@ -21,6 +22,7 @@ import { logbookGroups, logbookItems, logbookRow } from "./logbook";
 import {
 	type ArchiveRowModel,
 	cardRow,
+	type DateMatchRowModel,
 	dateOf,
 	type DateRule,
 	type IconSpec,
@@ -46,6 +48,8 @@ export interface ListContext {
 	agenda: AgendaState;
 	/** Where daily and week notes live, and whether week notes show. */
 	notes: NoteSettings;
+	/** How a typed date reads, for search's date row; day-month and Monday when absent. */
+	dateReading?: DateReading;
 }
 
 export interface ListOptions {
@@ -523,6 +527,8 @@ function searchList(domain: Extract<Domain, { kind: "search" }>, ctx: ListContex
 				return cardRow(index, item);
 		}
 	});
+	const date = dateMatchRow(domain.query, ctx);
+	if (date) rows.unshift(date);
 	return {
 		domain,
 		header: { ...noHeader, title: "Search", icon: { type: "icon", name: "search", tint: "muted" }, detail: hits.length === 0 ? null : plural(hits.length, "result") },
@@ -531,6 +537,26 @@ function searchList(domain: Extract<Domain, { kind: "search" }>, ctx: ListContex
 		filter: null,
 		sections: rows.length === 0 ? [] : [plain("search", rows)],
 		empty: rows.length === 0 ? "No results" : null,
+	};
+}
+
+/** The day or week the query names, as the first row of a search. */
+function dateMatchRow(query: string, ctx: ListContext): DateMatchRowModel | null {
+	const { index, today, notes } = ctx;
+	const selection = matchDate(query, today, notes.weekNotes, ctx.dateReading ?? { order: "dayMonth", firstWeekday: 2 });
+	if (!selection) return null;
+	const day = selection.kind === "day";
+	const target = selection.kind === "day" ? pathForDate(notes.names, selection.date) : pathForWeek(notes.names, selection.week);
+	const note = selection.kind === "day" ? dailyNote(index, selection.date, notes.names) : weekNote(index, selection.week, notes.names);
+	return {
+		type: "dateMatch",
+		id: `date:${target}`,
+		path: note?.path ?? target,
+		title: selectionTitle(selection, today),
+		name: day ? "Daily note" : "Week note",
+		period: day ? "day" : "week",
+		selection,
+		exists: note !== null,
 	};
 }
 

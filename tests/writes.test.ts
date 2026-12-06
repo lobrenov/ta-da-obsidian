@@ -10,6 +10,7 @@ import { lineRange, maxRange } from "../src/core/syntax/ranges";
 import * as checklist from "../src/core/writing/checklistEditor";
 import * as completion from "../src/core/writing/completion";
 import { type DayOrder, isAgenda, parseDatePhrase } from "../src/core/writing/datePhrase";
+import { parseWeekPhrase } from "../src/core/writing/weekPhrase";
 import * as fileNaming from "../src/core/writing/fileNaming";
 import * as frontmatter from "../src/core/writing/frontmatterEditor";
 import * as newFile from "../src/core/writing/newFile";
@@ -117,6 +118,8 @@ function run(testCase: WriteCase, today: LocalDate): unknown {
 			return (
 				parseDatePhrase(args.phrase as string, today, args.order as DayOrder, args.firstWeekday as number)?.toString() ?? null
 			);
+		case "WeekPhrase.parse":
+			return parseWeekPhrase(args.phrase as string, today)?.toString() ?? null;
 		case "DatePhrase.isAgenda":
 			return isAgenda(args.phrase as string);
 		case "SubtaskExtraction.extract": {

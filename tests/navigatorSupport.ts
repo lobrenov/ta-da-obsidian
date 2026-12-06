@@ -57,6 +57,8 @@ function rowText(row: ListRow): string {
 			return ["note", row.title, row.folder].filter((part) => part !== null).join(" | ");
 		case "periodNote":
 			return ["periodNote", row.name, row.path === null ? "create" : null, row.file, row.summary, row.open > 0 ? `${row.open} open` : null, row.subtasks ? `${row.subtasks.done}/${row.subtasks.total}` : null].filter((part) => part !== null).join(" | ");
+		case "dateMatch":
+			return ["dateMatch", row.title, row.name, row.exists ? null : "new"].filter((part) => part !== null).join(" | ");
 		case "day":
 			return ["day", row.label, row.summary || null, row.hasOpenTasks ? "dot" : null, row.hasOpenBoxes ? "ring" : null, row.today ? "today" : null].filter((part) => part !== null).join(" | ");
 		case "subtaskCard":

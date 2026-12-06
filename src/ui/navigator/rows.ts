@@ -136,6 +136,22 @@ export interface PeriodNoteRowModel {
 }
 
 /**
+ * The day or week a search query names. `path` is where its note is or would be made, so the row is selectable; `open`
+ * says whether the note exists.
+ */
+export interface DateMatchRowModel {
+	type: "dateMatch";
+	id: string;
+	path: string;
+	title: string;
+	/** `Daily note` or `Week note`. */
+	name: string;
+	period: "day" | "week";
+	selection: AgendaSelection;
+	exists: boolean;
+}
+
+/**
  * A coming occurrence of a repeating task in the Agenda's Repeats group. `path` is null so the row stays out of the
  * list's keys and selection; a click opens `open`.
  */
@@ -185,7 +201,7 @@ export interface SubtaskCardModel {
 	lines: SubtaskLineModel[];
 }
 
-export type ListRow = SubtaskCardModel | OccurrenceRowModel | TaskRowModel | ParentRowModel | NoteRowModel | ArchiveRowModel | AgendaDayRowModel | PeriodNoteRowModel;
+export type ListRow = SubtaskCardModel | OccurrenceRowModel | TaskRowModel | ParentRowModel | NoteRowModel | ArchiveRowModel | AgendaDayRowModel | PeriodNoteRowModel | DateMatchRowModel;
 
 /** Which date a list shows. The Agenda shows a due date only when overdue; other lists show the date itself. */
 export type DateRule = "agenda" | "elsewhere";

@@ -7,7 +7,7 @@ import type { Tag } from "../../core/model/tag";
 import type { TaDaIndex } from "../../TaDaIndex";
 import type { Trash } from "../../TaDaTrash";
 import type { Writer } from "../../Writer";
-import { agendaOn, type AgendaState, type StripModel, readAgenda, rolledOver, stepSelection, writeAgenda } from "./agenda";
+import { agendaOn, type AgendaSelection, type AgendaState, type StripModel, readAgenda, rolledOver, stepSelection, writeAgenda } from "./agenda";
 import type { StatusActions } from "../statusActions";
 import { localToday } from "../dates";
 import { drawCheckbox, drawIcon, metaIcon } from "./dom";
@@ -24,9 +24,12 @@ import {
 } from "./domain";
 import { buildList, type ListContext, type ListHeader, type ListModel, type SectionHeader, type SectionModel, visiblePaths } from "./listModel";
 import { ancestorsOf, buildNav, type NavItem } from "./navModel";
-import type { AgendaDayRowModel, ArchiveRowModel, ListRow, SubtaskLineModel, NoteRowModel, OccurrenceRowModel, ParentRowModel, PeriodNoteRowModel, SubtaskCardModel, TaskRowModel } from "./rows";
+import type { AgendaDayRowModel, ArchiveRowModel, DateMatchRowModel, ListRow, SubtaskLineModel, NoteRowModel, OccurrenceRowModel, ParentRowModel, PeriodNoteRowModel, SubtaskCardModel, TaskRowModel } from "./rows";
 import { markSubtask, type SubtaskTarget } from "./subtaskActions";
+import { pathForDate, pathForWeek } from "../../core/index/dailyNotes";
 import { createPeriodNote } from "./periodNotes";
+import { narrowBelow, showsOnePane } from "./panes";
+import { dayOrderOf, firstWeekdayOf } from "../header/locale";
 import { dropParent } from "../fileActions";
 import { filesNotUnder, moveFilesTo } from "../fileEdits";
 import { moveSelection, type Picks, pickClick } from "./selection";
@@ -38,7 +41,6 @@ import { DeleteTagModal, RenameTagModal } from "../TagModals";
 import { carrierCount, deleteTagEverywhere, failureMessage, renameTagEverywhere, type TagEditResult } from "../tagEdits";
 
 /** The width below which one pane shows at a time; the same as the container query in `styles.css`. */
-const narrowBelow = 520;
 
 export interface NavigatorDeps {
 	taDaIndex: TaDaIndex;
@@ -76,6 +78,8 @@ export class NavigatorView extends ItemView {
 	/** The task and project rows shown, top to bottom: the rows that can be picked. */
 	private pickable: string[] = [];
 	private lastKey = "";
+	/** The date row at the top of the search shown, if any. */
+	private dateRow: DateMatchRowModel | null = null;
 	private opened = false;
 	private closed = false;
 	private readonly scheduleTrash = debounce(() => void this.deps.trash.read(), 1000, true);
@@ -178,6 +182,7 @@ export class NavigatorView extends ItemView {
 		this.register(() => this.scheduleTrash.cancel());
 		this.register(() => window.cancelAnimationFrame(this.frame ?? 0));
 		const shown = new ResizeObserver(() => {
+			if (this.query) this.updateSearching();
 			if (this.dirty) this.requestRefresh();
 		});
 		shown.observe(this.containerEl);
@@ -236,9 +241,10 @@ export class NavigatorView extends ItemView {
 		});
 	}
 
-	/** On a phone, shows the search field above search results. */
-	private updatePhone(): void {
-		if (Platform.isPhone) this.contentEl.toggleClass("is-searching", this.query.trim() !== "");
+	/** In one pane, shows the search field above search results. */
+	private updateSearching(): void {
+		const onePane = showsOnePane(this.contentEl.clientWidth, this.contentEl.hasClass("is-list-collapsed"), Platform.isPhone);
+		this.contentEl.toggleClass("is-searching", onePane && this.query.trim() !== "");
 	}
 
 	/** Back to the navigation pane, clearing a search. */
@@ -276,7 +282,7 @@ export class NavigatorView extends ItemView {
 
 	private context(): ListContext {
 		const { dailyNotes } = this.deps.settings;
-		return { index: this.deps.taDaIndex.index, today: this.today, trash: this.deps.trash.items, agenda: this.agenda, notes: { names: this.deps.settings.names, weekNotes: dailyNotes.weekNotes, noteSubtasks: this.deps.settings.noteSubtasks } };
+		return { index: this.deps.taDaIndex.index, today: this.today, trash: this.deps.trash.items, agenda: this.agenda, notes: { names: this.deps.settings.names, weekNotes: dailyNotes.weekNotes, noteSubtasks: this.deps.settings.noteSubtasks }, dateReading: { order: dayOrderOf(), firstWeekday: firstWeekdayOf() } };
 	}
 
 	/** Whether the Trash count or list is on screen: in Tasks, the navigation pane shows when wide, or when the list isn't showing. */
@@ -316,7 +322,7 @@ export class NavigatorView extends ItemView {
 		}
 		if (!list) return;
 		this.contentEl.toggleClass("is-showing-list", this.showingList);
-		this.updatePhone();
+		this.updateSearching();
 		if (this.navBodyEl) this.renderNav(this.navBodyEl, ctx);
 		this.renderList(list);
 	}
@@ -437,6 +443,11 @@ export class NavigatorView extends ItemView {
 		this.save();
 	}
 
+	/** Moves the Agenda to a day or week. */
+	showAgenda(selection: AgendaSelection): void {
+		this.setAgenda({ selection });
+	}
+
 	private stepAgenda(offset: number, byMonth = this.agenda.monthOpen): void {
 		this.setAgenda({ selection: stepSelection(this.agenda.selection, offset, byMonth) });
 	}
@@ -545,6 +556,9 @@ export class NavigatorView extends ItemView {
 		} else if ((event.key === "ArrowLeft" || event.key === "ArrowRight") && this.domain.kind === "agenda" && this.query.trim() === "") {
 			event.preventDefault();
 			this.stepAgenda(event.key === "ArrowRight" ? 1 : -1, false);
+		} else if (event.key === "Enter" && this.dateRow && this.selected === this.dateRow.path) {
+			event.preventDefault();
+			void this.openDate(this.dateRow, event);
 		} else if (event.key === "Enter" && this.selected !== null && this.paths.includes(this.selected)) {
 			event.preventDefault();
 			this.openPath(this.selected, event);
@@ -556,6 +570,12 @@ export class NavigatorView extends ItemView {
 			event.preventDefault();
 			this.listPaneEl.focus();
 			this.move(1);
+		} else if (event.key === "Enter" && Keymap.isModEvent(event)) {
+			const top = this.paths[0];
+			if (top === undefined) return;
+			event.preventDefault();
+			if (this.dateRow && top === this.dateRow.path) void this.openDate(this.dateRow, event);
+			else this.openPath(top, event);
 		} else if (event.key === "Escape" && this.query !== "") {
 			event.preventDefault();
 			this.clearSearch();
@@ -674,6 +694,7 @@ export class NavigatorView extends ItemView {
 		const scrollTop = key === this.lastKey ? this.listBodyEl.scrollTop : 0;
 		this.lastKey = key;
 		this.paths = visiblePaths(list);
+		this.dateRow = null;
 		this.renderHead(list);
 		const body = this.listBodyEl;
 		body.empty();
@@ -936,6 +957,9 @@ export class NavigatorView extends ItemView {
 				el = this.occurrenceRow(parent, row);
 				this.track(row.open, el);
 				return;
+			case "dateMatch":
+				this.dateMatchRow(parent, row);
+				return;
 			case "periodNote":
 				el = this.periodNoteRow(parent, row);
 				if (row.path === null) return;
@@ -1020,6 +1044,42 @@ export class NavigatorView extends ItemView {
 		const path = row.path;
 		for (const line of row.lines) this.subtaskLine(card, path, line);
 		return el;
+	}
+
+	/** The search's date row: the day or week a query names, and whether its note exists. */
+	private dateMatchRow(parent: HTMLElement, row: DateMatchRowModel): void {
+		const day = row.period === "day";
+		const el = parent.createDiv({ cls: "ta-da-row is-period-note is-date-match", attr: { role: "button", tabindex: "-1" } });
+		setIcon(el.createSpan({ cls: "ta-da-row-icon is-note-icon" }), day ? "file-text" : "calendar");
+		const main = el.createDiv({ cls: "ta-da-row-main" });
+		main.createSpan({ cls: "ta-da-row-title", text: row.title });
+		main.createDiv({ cls: "ta-da-row-meta is-single" }).createSpan({ cls: "ta-da-note-summary", text: row.exists ? row.name : `${row.name} · New` });
+		this.dateRow = row;
+		this.track(row.path, el);
+		el.addEventListener("click", (event) => void this.openDate(row, event));
+	}
+
+	/**
+	 * Makes the note if it's missing, then opens it. A new tab (⌘-click, ⌘↵) leaves the Agenda and the search as they
+	 * are; otherwise the Agenda is revealed on that day or week and the search clears.
+	 */
+	private async openDate(row: DateMatchRowModel, event: MouseEvent | KeyboardEvent): Promise<void> {
+		let path: string | null = row.path;
+		if (!row.exists) {
+			const { dailyNotes } = this.deps.settings;
+			const template = row.period === "day" ? dailyNotes.dailyTemplate : dailyNotes.weekTemplate;
+			const target = row.selection.kind === "day" ? pathForDate(this.deps.settings.names, row.selection.date) : pathForWeek(this.deps.settings.names, row.selection.week);
+			path = await createPeriodNote(this.app, target, template, this.today);
+		}
+		if (path === null) return;
+		if (!Keymap.isModEvent(event)) {
+			const leaf = await this.app.workspace.ensureSideLeaf(viewSpecs.agenda.type, "left", { active: false, reveal: true });
+			await leaf.loadIfDeferred();
+			if (leaf.view instanceof NavigatorView) leaf.view.showAgenda(row.selection);
+			this.clearSearch();
+			this.refresh();
+		}
+		this.openPath(path, event);
 	}
 
 	/** Creates a day's or week's note from its template and opens it. */
