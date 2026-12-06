@@ -32,7 +32,7 @@ Obsidian plugin (id `ta-da`) for Ta Da's tasks, projects and areas, over the sam
 - `tests/`: Vitest tests, including conformance with TaDaCore.
 
 ## Conformance
-The tests read TaDaCore's fixtures from the Ta Da repo: `../ta-da-swift/Packages/TaDaCore/Tests/TaDaCoreTests/Fixtures/Conformance/` (`read.json`, `queries.json`, `writes.json`, `settings.json`, `recurrence.json` and `RecurrenceVault/`, `logging.json` and `LoggingVault/`, `HomeVault/`) and `../DesignVault/` beside it. `tests/spec.test.ts` reads the grammar spec from `../swift-markdown-engine-extended/spec/grammar`, and `tests/specEdits.test.ts` its tag edit cases from `spec/edits/tags.json`. Regenerate the JSON from the Ta Da repo with `swift test --package-path Packages/TaDaCore --filter writeConformance` (`ConformanceExportTests.swift`); a port change that changes behaviour starts there.
+The tests read TaDaCore's fixtures from the Ta Da repo: `../ta-da-swift/Packages/TaDaCore/Tests/TaDaCoreTests/Fixtures/Conformance/` (`read.json`, `queries.json`, `writes.json`, `settings.json`, `recurrence.json` and `RecurrenceVault/`, `logging.json` and `LoggingVault/`, `status.json`, `HomeVault/`) and `../DesignVault/` beside it. `tests/spec.test.ts` reads the grammar spec from `../swift-markdown-engine-extended/spec/grammar`, and `tests/specEdits.test.ts` its tag edit cases from `spec/edits/tags.json`. Regenerate the JSON from the Ta Da repo with `swift test --package-path Packages/TaDaCore --filter writeConformance` (`ConformanceExportTests.swift`); a port change that changes behaviour starts there.
 
 ## Rules
 - The plugin never changes how Obsidian renders Markdown. Where Ta Da's editor renders Markdown differently, Obsidian's rendering stands.
