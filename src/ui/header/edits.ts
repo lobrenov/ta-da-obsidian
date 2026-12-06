@@ -5,7 +5,7 @@ import { readTag } from "../../core/model/tag";
 import { parseItem } from "../../core/parsing/parseItem";
 import type { Edit } from "../../Writer";
 import { setStatus } from "../../core/writing/completion";
-import { clearProperty, setProperty } from "../../core/writing/frontmatterEditor";
+import { clearProperty, removeProperty, setProperty } from "../../core/writing/frontmatterEditor";
 import { type Parent, setParent } from "../../core/writing/parent";
 import { addTag, removeTag } from "../../core/writing/tagEditor";
 import { repeatStart } from "../repeatRules";
@@ -22,6 +22,11 @@ export function parentEdit(parent: Parent | null): Edit {
 /** Sets `dueDate` or `deadline`, or empties it for null. */
 export function dateEdit(key: "dueDate" | "deadline", date: LocalDate | null): Edit {
 	return (text) => (date ? setProperty(key, { kind: "date", value: date }, text) : clearProperty(key, text));
+}
+
+/** Puts a task on the Agenda (`agenda: true`), or takes it off by removing the key. */
+export function agendaEdit(on: boolean): Edit {
+	return (text) => (on ? setProperty("agenda", { kind: "bool", value: true }, text) : removeProperty("agenda", text));
 }
 
 /**

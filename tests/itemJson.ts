@@ -19,6 +19,7 @@ export function itemJson(item: Item): unknown {
 		completedDate: date(p.completedDate),
 		dueDate: date(p.dueDate),
 		deadline: date(p.deadline),
+		agenda: p.onAgenda,
 		repeat: p.repeatRule?.text ?? null,
 		tags: p.tags.map((tag) => tag.name),
 		summary: item.summary,

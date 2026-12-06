@@ -21,6 +21,7 @@ function full(kind: Kind, parent: Parent | null): QuickEntryDraft {
 		parent,
 		dueDate: date("2026-10-14"),
 		deadline: date("2026-10-20"),
+		onAgenda: false,
 		repeatText: null,
 		tags: [readTag("people/bea") as never],
 	};
@@ -64,6 +65,15 @@ describe("QuickEntryDraft", () => {
 		expect(changingKind(task, "project").repeatText).toBeNull();
 		expect(draftText({ ...task, kind: "project" }, today)).not.toContain("repeat");
 		expect(changingKind(changingKind(task, "task"), "task").repeatText).toBe("every week on Mon");
+	});
+
+	it("writes a task's agenda, and a project doesn't keep it", () => {
+		const task = { ...full("task", null), onAgenda: true };
+		expect(draftText(task, today)).toContain("deadline: 2026-10-20\nagenda: true\n---\n");
+		expect(parsed(draftText(task, today), "t.md").properties.onAgenda).toBe(true);
+		expect(changingKind(task, "project").onAgenda).toBe(false);
+		expect(draftText({ ...task, kind: "project" }, today)).not.toContain("agenda");
+		expect(changingKind(changingKind(task, "task"), "task").onAgenda).toBe(true);
 	});
 
 	it("lets a task name an area", () => {

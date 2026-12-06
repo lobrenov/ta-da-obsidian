@@ -62,11 +62,11 @@ export function projectProgress(project: Item, tasks: Item[]): ProjectProgress {
 }
 
 /**
- * Open tasks due or at their deadline today or earlier, plus tasks completed (Done or Cancelled) today.
- * Sorted by their earliest date, then title.
+ * Open tasks on the Agenda or due or at their deadline today or earlier, plus tasks completed (Done or Cancelled) today.
+ * Sorted by their earliest date (today for a task on the Agenda), then title.
  */
 export function todayTasks(index: VaultIndex, today: LocalDate): Item[] {
-	return index.tasks.filter((task) => isInToday(task, today)).sort(byDate);
+	return index.tasks.filter((task) => isInToday(task, today)).sort((a, b) => byDate(a, b, today));
 }
 
 /**
@@ -85,7 +85,7 @@ export function agendaWeek(index: VaultIndex, week: ISOWeek): AgendaEntry[] {
 }
 
 /**
- * For each date from `from` through `through` that has either mark. An occurrence marks its day like an open task, except
+ * For each date from `from` through `through` that has either mark. An open task on the Agenda marks today. An occurrence marks its day like an open task, except
  * those of `every day` and `every weekday` rules. A listed subtask line with a due date marks its day as an open task does,
  * unless `includingSubtasks` is false. The daily note is looked up by `names`.
  */
@@ -109,7 +109,7 @@ export function dayMarks(
 	};
 	for (const task of index.tasks) {
 		if (isClosed(task.properties.status)) continue;
-		for (const date of [task.properties.dueDate, task.properties.deadline]) {
+		for (const date of [task.properties.dueDate, task.properties.deadline, task.properties.onAgenda ? today : null]) {
 			if (date && date.compare(from) >= 0 && date.compare(through) <= 0) marksFor(date).hasOpenTasks = true;
 		}
 	}
@@ -214,12 +214,12 @@ export function allOccurrences(index: VaultIndex, from: LocalDate, through: Loca
 
 const earlier = (a: LocalDate, b: LocalDate): LocalDate => (a.compare(b) <= 0 ? a : b);
 
-/** Whether a task is in Today: open and due or at its deadline today or earlier, or completed (Done or Cancelled) today. */
+/** Whether a task is in Today: open and on the Agenda or due or at its deadline today or earlier, or completed (Done or Cancelled) today. */
 export function isInToday(item: Item, today: LocalDate): boolean {
 	const p = item.properties;
 	if (p.kind !== "task") return false;
 	if (isClosed(p.status)) return p.completedDate?.equals(today) === true;
-	return [p.dueDate, p.deadline].some((date) => date !== null && date.compare(today) <= 0);
+	return p.onAgenda || [p.dueDate, p.deadline].some((date) => date !== null && date.compare(today) <= 0);
 }
 
 /** An open item whose due date or deadline has passed. */

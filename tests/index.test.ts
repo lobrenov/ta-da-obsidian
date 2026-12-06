@@ -488,3 +488,27 @@ describe("VaultIndex per-kind lists", () => {
 		expect(index.tasks[0]?.properties.status).toBe("Done");
 	});
 });
+
+describe("a task on the Agenda", () => {
+	const tasks = [
+		makeItem("tasks/Later.md", "type: task\nstatus: Doing\ndueDate: 2026-10-20\nagenda: true"),
+		makeItem("tasks/Overdue.md", "type: task\nstatus: Doing\ndueDate: 2026-09-30"),
+		makeItem("tasks/Undated.md", "type: task\nstatus: Doing\nagenda: TRUE"),
+		makeItem("tasks/Off.md", "type: task\nstatus: Doing\nagenda: yes"),
+		makeItem("tasks/Closed.md", "type: task\nstatus: Done\nagenda: true\ncompletedDate: 2026-10-01"),
+		makeItem("projects/Project.md", "type: project\nstatus: Doing\nagenda: true"),
+	];
+	const index = new VaultIndex(tasks);
+
+	it("is read for open tasks only, and is in Today whatever its dates, dated today at the latest", () => {
+		expect(tasks.map((task) => task.properties.onAgenda)).toEqual([true, false, true, false, true, false]);
+		expect(titles(q.todayTasks(index, today))).toEqual(["Overdue", "Later", "Undated"]);
+	});
+
+	it("marks today", () => {
+		expect(Object.fromEntries(q.dayMarks(index, today, date("2026-10-31"), today))).toEqual({
+			"2026-10-02": { hasOpenTasks: true, hasOpenBoxes: false },
+			"2026-10-20": { hasOpenTasks: true, hasOpenBoxes: false },
+		});
+	});
+});

@@ -46,6 +46,7 @@ vi.mock("obsidian", () => ({
 }));
 
 const { DateModal } = await import("../../src/ui/header/modals");
+type DateAgenda = import("../../src/ui/header/modals").DateAgenda;
 
 const today = LocalDate.parse("2026-10-02") as LocalDate; // a Friday
 const day = (text: string): LocalDate => LocalDate.parse(text) as LocalDate;
@@ -54,7 +55,7 @@ const sets: { rule: string | null; closing: boolean; until?: string }[] = [];
 const chosen: (string | null)[] = [];
 
 /** Opens the due date picker on a task with `frontmatter`; `due` is the date it shows as set. */
-function opened(frontmatter: string, due: string | null = null, repeating = true) {
+function opened(frontmatter: string, due: string | null = null, repeating = true, agenda: DateAgenda | null = null) {
 	const item = makeItem("Ta Da/tasks/X.md", `type: task\n${frontmatter}`);
 	const index = new VaultIndex([item]);
 	const repeat = repeating
@@ -64,7 +65,7 @@ function opened(frontmatter: string, due: string | null = null, repeating = true
 				set: (rule: RepeatRule | null, closing: boolean) => void sets.push({ rule: rule?.phrase ?? null, closing, until: rule?.until?.toString() }),
 			}
 		: null;
-	const modal = new DateModal({} as never, "Due date", due ? day(due) : null, today, "dayMonth", 2, (date) => void chosen.push(date?.toString() ?? null), repeat);
+	const modal = new DateModal({} as never, "Due date", due ? day(due) : null, today, "dayMonth", 2, (date) => void chosen.push(date?.toString() ?? null), repeat, agenda);
 	modal.open();
 	const root = modal.contentEl;
 	const input = root.querySelector<HTMLInputElement>(".ta-da-date-input") as HTMLInputElement;
@@ -301,5 +302,53 @@ describe("the Ends view", () => {
 		expect(picker.days(".is-current")).toEqual(["19"]);
 		picker.click(".ta-da-date-clear");
 		expect(sets).toEqual([{ rule: "every week on Mon", closing: true, until: undefined }]);
+	});
+});
+
+describe("the date picker's quick choices", () => {
+	const agendaSets: { on: boolean; closing: boolean }[] = [];
+	const agenda = (on: boolean): DateAgenda => ({ on, set: (value, closing) => void agendaSets.push({ on: value, closing }) });
+	const quickLabels = (picker: ReturnType<typeof opened>) => [...picker.root.querySelectorAll(".ta-da-date-quick-button")].map((el) => el.textContent);
+
+	beforeEach(() => void (agendaSets.length = 0));
+
+	it("has no quick days and no Agenda? switch without agenda", () => {
+		const picker = opened("", null, false);
+		expect(quickLabels(picker)).toEqual([]);
+		expect(picker.root.querySelector(".ta-da-date-agenda")).toBeNull();
+	});
+
+	it("shows an Agenda? switch in place of the quick days, set to the task's state", () => {
+		const picker = opened("", null, false, agenda(true));
+		expect(quickLabels(picker)).toEqual([]);
+		expect(picker.text(".ta-da-date-agenda")).toBe("Agenda?");
+		expect(picker.root.querySelector<HTMLInputElement>(".ta-da-date-agenda input")?.checked).toBe(true);
+	});
+
+	it("writes the switch at once and stays open", () => {
+		const picker = opened("", null, false, agenda(false));
+		const toggle = picker.root.querySelector<HTMLInputElement>(".ta-da-date-agenda input") as HTMLInputElement;
+		toggle.checked = true;
+		toggle.dispatchEvent(new window.Event("change"));
+		expect(agendaSets).toEqual([{ on: true, closing: false }]);
+		expect(picker.modal.closed).toBe(false);
+	});
+
+	it("turns the Agenda on with ↵ on a typed agenda, and closes", () => {
+		for (const phrase of ["agenda", "ag", "on the agenda"]) {
+			agendaSets.length = 0;
+			const picker = opened("", null, false, agenda(false));
+			picker.type(phrase);
+			expect(picker.text(".ta-da-date-note")).toBe("Agenda");
+			picker.enter();
+			expect(agendaSets).toEqual([{ on: true, closing: true }]);
+			expect(picker.modal.closed).toBe(true);
+		}
+	});
+
+	it("reads agenda as no match where there is no switch", () => {
+		const picker = opened("", null, false);
+		picker.type("agenda");
+		expect(picker.text(".ta-da-date-note")).toBe("No match");
 	});
 });

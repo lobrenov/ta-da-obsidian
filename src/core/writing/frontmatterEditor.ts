@@ -21,7 +21,9 @@ export type PropertyValue =
 	/** `"[[Title]]"`. */
 	| { kind: "link"; title: string }
 	/** Block style with quoted items; `[]` when empty. */
-	| { kind: "list"; items: string[] };
+	| { kind: "list"; items: string[] }
+	/** `true` or `false`. */
+	| { kind: "bool"; value: boolean };
 
 /** A half-open range of file lines. */
 export interface LineRange {
@@ -159,6 +161,8 @@ function rendered(key: string, value: PropertyValue): string[] {
 			return [`${key}: ${quoted(`[[${value.title}]]`)}`];
 		case "list":
 			return value.items.length === 0 ? [`${key}: []`] : [`${key}:`, ...value.items.map((item) => `  - ${quoted(item)}`)];
+		case "bool":
+			return [`${key}: ${value.value}`];
 	}
 }
 

@@ -24,6 +24,13 @@ export function parseDatePhrase(text: string, today: LocalDate, order: DayOrder,
 	);
 }
 
+/** Whether the text puts a task on the Agenda: "agenda", "on agenda" or "on the agenda", or a start of "agenda" from "ag". */
+export function isAgenda(text: string): boolean {
+	let phrase = words(text).join(" ");
+	if (phrase.startsWith("on ")) phrase = phrase.slice(3);
+	return characters(phrase).length >= 2 && "agenda".startsWith(phrase);
+}
+
 const hourPattern = /^[0-9]{1,2}$/;
 
 /** "fri 3", while "fri 3pm" is typed: a named day and an hour. */

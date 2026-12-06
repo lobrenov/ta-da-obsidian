@@ -174,7 +174,7 @@ describe("logging: log", () => {
 
 	it("keeps a forward-moved file out of the moves, and ends a series at its project", () => {
 		const plan = planLog(indexOf(loadFiles()), fixture.log[0]!.paths, today, () => []);
-		expect(plan.forward.map((move) => move.path)).toEqual(["Ta Da/tasks/Fortnightly.md", "Ta Da/tasks/Skip bins.md", "Ta Da/tasks/Water plants.md"]);
+		expect(plan.forward.map((move) => move.path)).toEqual(["Ta Da/tasks/Fortnightly.md", "Ta Da/tasks/Skip bins.md", "Ta Da/tasks/Water ferns.md", "Ta Da/tasks/Water plants.md"]);
 		expect(plan.moves.map((move) => move.from)).not.toContain("Ta Da/tasks/Water plants.md");
 	});
 });

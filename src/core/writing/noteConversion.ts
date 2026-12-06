@@ -48,7 +48,7 @@ export function text(source: string, kind: Kind, status: Status, parent: Parent 
 }
 
 /** The keys converting a task to a note removes. `createdDate`, `tags` and any other key stay. */
-export const taskKeys = ["type", "status", "project", "area", "dueDate", "deadline", "completedDate", "repeat"];
+export const taskKeys = ["type", "status", "project", "area", "dueDate", "deadline", "agenda", "completedDate", "repeat"];
 
 /** The task's text as a note: `taskKeys` removed, with their continuation lines. */
 export function noteText(source: string): string {

@@ -127,6 +127,9 @@ export class NewTaskModal extends Modal {
 					anchor,
 					(date) => this.change((draft) => (draft[key] = date)),
 					key === "dueDate" && item && this.draft.kind === "task" ? { item, index: this.host.index, set: (rule, closing) => this.setRepeat(rule, closing) } : undefined,
+					key === "dueDate" && this.draft.kind === "task"
+						? { on: this.draft.onAgenda, set: (on, closing) => this.change((draft) => (draft.onAgenda = on), closing) }
+						: undefined,
 				),
 			removeTag: (name: string) => this.change((draft) => (draft.tags = draft.tags.filter((tag) => tag.path !== readTag(name)?.path))),
 		};

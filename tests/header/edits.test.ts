@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LocalDate } from "../../src/core/model/localDate";
 import { RepeatRule } from "../../src/core/model/repeatRule";
-import { addTagEdit, dateEdit, parentEdit, removeTagEdit, repeatEdit, statusEdit } from "../../src/ui/header/edits";
+import { addTagEdit, agendaEdit, dateEdit, parentEdit, removeTagEdit, repeatEdit, statusEdit } from "../../src/ui/header/edits";
 
 const today = LocalDate.parse("2026-10-02") as LocalDate;
 const path = "Ta Da/tasks/X.md";
@@ -36,6 +36,12 @@ describe("header edits, text in and text out", () => {
 		expect(dateEdit("dueDate", LocalDate.parse("2026-12-25"))(task)).toBe(task.replace("2026-10-05", "2026-12-25"));
 		expect(dateEdit("dueDate", null)(task)).toBe(task.replace("dueDate: 2026-10-05", "dueDate:"));
 		expect(dateEdit("deadline", LocalDate.parse("2026-11-01"))(task)).toContain("deadline: 2026-11-01\n---");
+	});
+
+	it("puts a task on the Agenda by one line, and takes it off by removing the key", () => {
+		const on = agendaEdit(true)(task) as string;
+		expect(on).toContain("agenda: true\n---");
+		expect(agendaEdit(false)(on)).toBe(task);
 	});
 
 	it("adds and removes a tag, keeping the list's style", () => {

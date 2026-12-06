@@ -6,7 +6,7 @@ import type { Edit, Writer } from "../../Writer";
 import { statusContext } from "../repeatWording";
 import type { StatusActions } from "../statusActions";
 import type { HeaderActions } from "./buildHeader";
-import { addTagEdit, dateEdit, parentEdit, removeTagEdit, repeatEdit } from "./edits";
+import { addTagEdit, agendaEdit, dateEdit, parentEdit, removeTagEdit, repeatEdit } from "./edits";
 import type { HeaderModel } from "./headerModel";
 import { openDatePicker, openParentPicker, openStatusMenu, openTagPicker } from "./pickers";
 
@@ -45,7 +45,8 @@ export function headerActions(host: HeaderHost, file: TFile, model: HeaderModel)
 			const iso = key === "dueDate" ? model.dueDate : model.deadline;
 			const item = key === "dueDate" && model.kind === "task" ? host.index.get(file.path) : undefined;
 			const repeat = item && { item, index: host.index, set: (rule: RepeatRule | null) => write(repeatEdit(rule, file.path, host.today())) };
-			openDatePicker(host, key, iso === null ? null : LocalDate.parse(iso), anchor, (date) => write(dateEdit(key, date)), repeat);
+			const agenda = key === "dueDate" && model.kind === "task" ? { on: model.onAgenda, set: (on: boolean) => write(agendaEdit(on)) } : undefined;
+			openDatePicker(host, key, iso === null ? null : LocalDate.parse(iso), anchor, (date) => write(dateEdit(key, date)), repeat, agenda);
 		},
 		openAddTag(anchor) {
 			const onFile = model.tags.filter((tag) => tag.inFrontmatter).map((tag) => tag.name);

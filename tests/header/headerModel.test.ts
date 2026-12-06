@@ -41,6 +41,13 @@ describe("buildHeaderModel", () => {
 		expect(model?.parent).toEqual({ kind: "project", title: "Ta Da MVP" });
 	});
 
+	it("reads Agenda on the due date chip while the task is on the Agenda", () => {
+		const chip = (frontmatter: string) => buildHeaderModel(makeItem("Ta Da/tasks/A.md", `type: task\nagenda: true\n${frontmatter}`), index, today)?.chips[2];
+		expect(chip("")).toEqual({ kind: "dueDate", label: "Agenda", missing: false, tone: "due" });
+		expect(chip("dueDate: 2026-10-06")).toEqual({ kind: "dueDate", label: "Agenda · Tue 6 Oct", missing: false, tone: "due" });
+		expect(chip("status: Done")).toMatchObject({ label: "Agenda", tone: "muted" });
+	});
+
 	it("shows missing keys as missing chips", () => {
 		const model = buildHeaderModel(makeItem("Ta Da/tasks/Bare.md", "type: task"), index, today);
 		expect(model?.chips).toEqual([

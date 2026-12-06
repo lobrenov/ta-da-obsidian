@@ -5,7 +5,7 @@ import type { Item } from "../../core/model/item";
 import { LocalDate } from "../../core/model/localDate";
 import { RepeatRule } from "../../core/model/repeatRule";
 import { firstDate } from "../../core/model/repeatRuleNext";
-import { parseDatePhrase, type DayOrder } from "../../core/writing/datePhrase";
+import { isAgenda, parseDatePhrase, type DayOrder } from "../../core/writing/datePhrase";
 import { type ParentChoice, type TagChoice } from "./choices";
 import { element, icon } from "./dom";
 import { dateLabel, weekdayDayMonth } from "./headerModel";
@@ -91,8 +91,14 @@ export interface DateRepeat {
 	set(rule: RepeatRule | null, closing: boolean): void;
 }
 
+/** A task's Agenda switch in the due date picker: whether it's on, and what writes it; `closing` when the picker closes with it. */
+export interface DateAgenda {
+	on: boolean;
+	set(on: boolean, closing: boolean): void;
+}
+
 /**
- * A date picker: a typed phrase, quick days and a month grid. Clear shows when a date is set. With `repeat`, a phrase
+ * A date picker: a typed phrase, an Agenda? switch with `agenda`, and a month grid. Clear shows when a date is set. With `repeat`, a phrase
  * starting with `every` is a rule, the month shows its coming dates, and a Repeat section under it holds Stop, When done
  * and Ends, which swaps the picker to the date the repeat ends.
  */
@@ -102,6 +108,8 @@ export class DateModal extends Modal {
 	private typedRule: RepeatRule | null = null;
 	private rule: RepeatRule | null;
 	private ends = false;
+	private agendaOn: boolean;
+	private typedAgenda = false;
 	private fieldIcon!: HTMLElement;
 	private input!: HTMLInputElement;
 	private quick!: HTMLElement;
@@ -119,8 +127,10 @@ export class DateModal extends Modal {
 		private readonly firstWeekday: number,
 		private readonly choose: (date: LocalDate | null) => void,
 		private readonly repeat: DateRepeat | null = null,
+		private readonly agenda: DateAgenda | null = null,
 	) {
 		super(app);
+		this.agendaOn = agenda?.on ?? false;
 		this.month = (current ?? today).startOfMonth;
 		this.rule = repeat?.item.properties.repeatRule?.rule ?? null;
 	}
@@ -153,6 +163,7 @@ export class DateModal extends Modal {
 		this.input.addEventListener("keydown", (event) => {
 			if (event.key !== "Enter") return;
 			if (this.ends && this.typed) this.setEnd(this.typed);
+			else if (this.typedAgenda) this.setAgenda(true, true);
 			else if (this.typedRule) this.setRule(this.typedRule);
 			else if (this.typed && !this.ends) this.pick(this.typed);
 			else return;
@@ -230,8 +241,12 @@ export class DateModal extends Modal {
 	private type(phrase: string): void {
 		this.typed = null;
 		this.typedRule = null;
+		this.typedAgenda = false;
 		if (phrase.trim() === "") {
 			this.note.textContent = "";
+		} else if (this.agenda && !this.ends && isAgenda(phrase)) {
+			this.typedAgenda = true;
+			this.note.textContent = "Agenda";
 		} else if (this.repeat && !this.ends && /^\s*every/i.test(phrase)) {
 			const rule = RepeatRule.parse(phrase);
 			const start = rule && this.start(rule);
@@ -272,6 +287,7 @@ export class DateModal extends Modal {
 		this.ends = ends;
 		this.typed = null;
 		this.typedRule = null;
+		this.typedAgenda = false;
 		this.input.value = "";
 		this.note.textContent = "";
 		this.month = (this.shownDate ?? this.today).startOfMonth;
@@ -288,16 +304,18 @@ export class DateModal extends Modal {
 					["In 4 weeks", this.today.addingDays(28)],
 					["End of year", LocalDate.of(this.today.year, 12, 31)],
 				]
-			: [
-					["Today", this.today],
-					["Tomorrow", this.today.addingDays(1)],
-					["Next week", this.today.nextWeek(this.firstWeekday)],
-				];
+			: [];
 		for (const [label, date] of days) {
 			const button = element(doc, "button", "ta-da-date-quick-button", label, { type: "button", title: date ? (this.ends ? weekdayDayMonth(date) : dateLabel(date, this.today)) : "No end date" });
 			button.disabled = !this.canPick(date);
 			button.addEventListener("click", () => this.pick(date));
 			this.quick.appendChild(button);
+		}
+		if (this.agenda && !this.ends) {
+			const row = this.quick.appendChild(element(doc, "div", "ta-da-date-agenda"));
+			row.appendChild(element(doc, "span", "", "Agenda?"));
+			const toggle = new ToggleComponent(row).setValue(this.agendaOn).onChange((on) => this.setAgenda(on, false));
+			toggle.toggleEl.setAttribute("aria-label", "Agenda?");
 		}
 		if (this.shownDate) {
 			const clear = element(doc, "button", "ta-da-date-clear", "Clear", { type: "button" });
@@ -411,6 +429,13 @@ export class DateModal extends Modal {
 		this.repeat.set(this.rule, false);
 		this.drawGrid();
 		this.drawSection();
+	}
+
+	/** Puts the task on the Agenda or takes it off. Closes the picker when `closing`. */
+	private setAgenda(on: boolean, closing: boolean): void {
+		this.agendaOn = on;
+		this.agenda?.set(on, closing);
+		if (closing) this.close();
 	}
 
 	/** Sets the rule, or stops the repeat for null. */

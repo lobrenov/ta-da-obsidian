@@ -74,6 +74,7 @@ export function readProperties(yaml: string): ReadResult | null {
 	properties.completedDate = reader.date("completedDate");
 	properties.dueDate = reader.date("dueDate");
 	properties.deadline = reader.date("deadline");
+	properties.onAgenda = kind === "task" && reader.text("agenda")?.toLowerCase() === "true";
 	const repeatText = reader.text("repeat");
 	if (repeatText !== null) {
 		const rule = kind === "task" ? RepeatRule.parse(repeatText) : null;

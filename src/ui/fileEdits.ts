@@ -4,7 +4,7 @@ import type { RepeatRule } from "../core/model/repeatRule";
 import type { Edit, Writer } from "../Writer";
 import { localToday } from "./dates";
 import { agreedDate, agreedParent, sameParent } from "./fileActions";
-import { dateEdit, parentEdit, repeatEdit } from "./header/edits";
+import { agendaEdit, dateEdit, parentEdit, repeatEdit } from "./header/edits";
 import { buildHeaderModel } from "./header/headerModel";
 import { openDatePicker, openParentPicker, type PickerHost } from "./header/pickers";
 
@@ -38,7 +38,10 @@ export function moveFilesTo(writer: Writer, files: TFile[], parent: Parent | nul
 	for (const file of files) writeEdit(writer, file, parentEdit(parent));
 }
 
-/** Opens the date picker for the files' due date or deadline, filled when they agree. Exactly one task gets the Repeat section. */
+/**
+ * Opens the date picker for the files' due date or deadline, filled when they agree. Exactly one task gets the Repeat
+ * section. Files that are all tasks get the Agenda? switch on a due date, on when every one is on the Agenda.
+ */
 export function dateFiles(host: PickerHost, writer: Writer, files: TFile[], key: "dueDate" | "deadline"): void {
 	const items = files.flatMap((file) => host.index.get(file.path) ?? []);
 	const [only] = items;
@@ -47,7 +50,11 @@ export function dateFiles(host: PickerHost, writer: Writer, files: TFile[], key:
 		key === "dueDate" && first && only?.properties.kind === "task" && items.length === 1
 			? { item: only, index: host.index, set: (rule: RepeatRule | null) => writeEdit(writer, first, repeatEdit(rule, first.path, localToday())) }
 			: undefined;
+	const agenda =
+		key === "dueDate" && items.length > 0 && items.every((item) => item.properties.kind === "task")
+			? { on: items.every((item) => item.properties.onAgenda), set: (on: boolean) => files.forEach((file) => writeEdit(writer, file, agendaEdit(on))) }
+			: undefined;
 	openDatePicker(host, key, agreedDate(items, key), null, (date) => {
 		for (const file of files) writeEdit(writer, file, dateEdit(key, date));
-	}, repeat);
+	}, repeat, agenda);
 }

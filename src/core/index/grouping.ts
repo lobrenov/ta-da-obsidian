@@ -8,7 +8,7 @@ import { compareTitles } from "./vaultIndex";
 export const groupings = ["Project", "Status", "Date", "Open", "Tag"] as const;
 export type Grouping = (typeof groupings)[number];
 
-/** Open tasks by their nearer date: Today (due or at its deadline today or earlier), Upcoming (a date after today, none by today), Someday (neither). */
+/** Open tasks by their nearer date: Today (on the Agenda, or due or at its deadline today or earlier), Upcoming (a date after today, none by today), Someday (neither). */
 export type DateGroup = "Today" | "Upcoming" | "Someday";
 
 export type SectionKind =
@@ -79,7 +79,7 @@ export function listSections(tasks: Item[], grouping: Grouping, today: LocalDate
 /** Where an open item goes when grouped by date. */
 export function dateGroupOf(item: Item, today: LocalDate): DateGroup {
 	const dates = [item.properties.dueDate, item.properties.deadline].filter((date): date is LocalDate => date !== null);
-	if (dates.some((date) => date.compare(today) <= 0)) return "Today";
+	if (item.properties.onAgenda || dates.some((date) => date.compare(today) <= 0)) return "Today";
 	return dates.length === 0 ? "Someday" : "Upcoming";
 }
 

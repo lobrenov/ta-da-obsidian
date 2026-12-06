@@ -355,14 +355,14 @@ export function byTitle(a: Item, b: Item): number {
 	return compareTitles(a.title, b.title) || compareCodeUnits(a.path, b.path);
 }
 
-function earliest(item: Item): LocalDate | null {
-	const dates = [item.properties.dueDate, item.properties.deadline].filter((date): date is LocalDate => date !== null);
+function earliest(item: Item, today: LocalDate | null): LocalDate | null {
+	const dates = [item.properties.dueDate, item.properties.deadline, item.properties.onAgenda ? today : null].filter((date): date is LocalDate => date !== null);
 	return dates.reduce<LocalDate | null>((min, date) => (min === null || date.compare(min) < 0 ? date : min), null);
 }
 
-/** By the earlier of `dueDate` and `deadline`, undated last, then by title. */
-export function byDate(a: Item, b: Item): number {
-	const [x, y] = [earliest(a), earliest(b)];
+/** By the earlier of `dueDate` and `deadline`, undated last, then by title. A task on the Agenda is dated `today` at the latest, when given. */
+export function byDate(a: Item, b: Item, today: LocalDate | null = null): number {
+	const [x, y] = [earliest(a, today), earliest(b, today)];
 	if (x && y && !x.equals(y)) return x.compare(y);
 	if (!x && y) return 1;
 	if (x && !y) return -1;

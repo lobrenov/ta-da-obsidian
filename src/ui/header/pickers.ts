@@ -10,7 +10,7 @@ import { statusLabel } from "./headerModel";
 import { dayOrderOf, firstWeekdayOf } from "./locale";
 import type { RepeatMove } from "../../core/index/repeatMove";
 import { moveNote, statusTitle } from "../repeatWording";
-import { DateModal, type DateRepeat, ParentModal, TagModal } from "./modals";
+import { DateModal, type DateAgenda, type DateRepeat, ParentModal, TagModal } from "./modals";
 
 /** What the pickers need: a file's header and the New task modal both open them, and each decides what a choice does. */
 export interface PickerHost {
@@ -71,7 +71,9 @@ export function openParentPicker(host: PickerHost, kind: Kind, current: Parent |
 	openAt(modal, anchor);
 }
 
-/** The date menu; `repeat` gives a task's due date menu its Repeat section. Without an anchor the modal opens where Obsidian puts it. */
+/**
+ * The date menu; `repeat` gives a task's due date menu its Repeat section and `agenda` its Agenda? switch in place of the quick days.
+ * A deadline menu has no quick days. Without an anchor the modal opens where Obsidian puts it. */
 export function openDatePicker(
 	host: PickerHost,
 	key: "dueDate" | "deadline",
@@ -79,8 +81,9 @@ export function openDatePicker(
 	anchor: HTMLElement | null,
 	choose: (date: LocalDate | null) => void,
 	repeat?: DateRepeat,
+	agenda?: DateAgenda,
 ): void {
-	const modal = new DateModal(host.app, key === "dueDate" ? "Due date" : "Deadline", current, host.today(), dayOrderOf(), firstWeekdayOf(), choose, repeat);
+	const modal = new DateModal(host.app, key === "dueDate" ? "Due date" : "Deadline", current, host.today(), dayOrderOf(), firstWeekdayOf(), choose, repeat, agenda);
 	openAt(modal, anchor);
 }
 

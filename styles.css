@@ -376,6 +376,17 @@
 	padding: 0 8px;
 }
 
+.ta-da-date-agenda {
+	display: flex;
+	flex: 1 1 auto;
+	align-items: center;
+	gap: 6px;
+}
+
+.ta-da-date-agenda > :first-child {
+	flex-grow: 1;
+}
+
 .ta-da-date-nav {
 	display: flex;
 	align-items: center;

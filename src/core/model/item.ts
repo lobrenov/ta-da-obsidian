@@ -28,6 +28,8 @@ export interface Properties {
 	completedDate: LocalDate | null;
 	dueDate: LocalDate | null;
 	deadline: LocalDate | null;
+	/** `agenda: true`: a task listed in Today whatever its dates. Always false on projects, areas and notes. */
+	onAgenda: boolean;
 	/** The `repeat` text, with its rule when it's a task's and reads as one. */
 	repeatRule: Repeat | null;
 	/** `tags:`, in order, without repeats. */
@@ -44,6 +46,7 @@ export function makeProperties(kind: Kind): Properties {
 		completedDate: null,
 		dueDate: null,
 		deadline: null,
+		onAgenda: false,
 		repeatRule: null,
 		tags: [],
 	};

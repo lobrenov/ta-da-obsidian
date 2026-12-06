@@ -40,6 +40,8 @@ export interface HeaderModel {
 	parent: Parent | null;
 	dueDate: string | null;
 	deadline: string | null;
+	/** A task's `agenda: true`. */
+	onAgenda: boolean;
 	chips: Chip[];
 	tags: TagChip[];
 	/** The quiet line: subtasks and the created day. */
@@ -96,10 +98,16 @@ export function buildHeaderModel(item: Item, lookup: ParentLookup, today: LocalD
 			readable: repeating.rule !== null,
 			tooltip: chipHelp(repeating, repeatMove(lookup, item, today, true), today),
 		};
+		const { onAgenda } = item.properties;
 		for (const [key, date, name] of [
 			["dueDate", dueDate, "Due"],
 			["deadline", deadline, "Deadline"],
 		] as const) {
+			if (key === "dueDate" && onAgenda) {
+				const label = date === null ? "Agenda" : `Agenda · ${dateLabel(date, today)}`;
+				chips.push({ kind: key, label, missing: false, tone: closed ? "muted" : "due", ...(carrier === key && repeat ? { repeat } : {}) });
+				continue;
+			}
 			if (date === null) {
 				chips.push({ kind: key, label: name, missing: true, tone: "muted", ...(carrier === key && repeat ? { repeat } : {}) });
 				continue;
@@ -118,6 +126,7 @@ export function buildHeaderModel(item: Item, lookup: ParentLookup, today: LocalD
 		parent,
 		dueDate: dueDate?.toString() ?? null,
 		deadline: deadline?.toString() ?? null,
+		onAgenda: item.properties.onAgenda,
 		chips,
 		tags: item.tags.map((use) => ({ name: use.tag.name, inFrontmatter: use.inFrontmatter })),
 		summary: parts.join(" · "),
