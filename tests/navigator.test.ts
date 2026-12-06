@@ -24,6 +24,8 @@ describe("Agenda day", () => {
 		expect(model.groupList).toBe("agenda");
 		expect(describeList(model)).toEqual([
 			"# -",
+			"    periodNote | Week note | 2026-W40.md | 1/3",
+			"# -",
 			"    periodNote | Daily note | 2026-10-02.md | Standup ran long; the release moves to Tuesday. | 1/3",
 			"# scheduled",
 			"# -",
@@ -41,7 +43,7 @@ describe("Agenda day", () => {
 
 	it("names each task's place under Status and Open, where no group names it", () => {
 		const model = list(day, ctx, { groupings: { agenda: "Status" } });
-		expect(describeList(model).slice(3)).toEqual([
+		expect(describeList(model).slice(5)).toEqual([
 			"# Doing 3",
 			"    Resolve the cabin payback | [Doing] | 1/2 | deadline Today (overdue)",
 			"    Update Dan’s website for Starfall | [Doing] | in Game Jam - Starfall | 1/3 | deadline 6 days left",
@@ -53,7 +55,7 @@ describe("Agenda day", () => {
 			"    Message Max about a coat and a jacket | [Not Started]",
 			"    Submit timesheet | [Not Started]",
 		]);
-		expect(list(day, ctx, { groupings: { agenda: "Open" } }).sections.map((s) => s.id)).toEqual(["agenda:day", "agenda:scheduled", "agenda|Open"]);
+		expect(list(day, ctx, { groupings: { agenda: "Open" } }).sections.map((s) => s.id)).toEqual(["agenda:week", "agenda:day", "agenda:scheduled", "agenda|Open"]);
 	});
 
 	it("lists a task completed today in Completed, folded under Status", () => {
@@ -74,6 +76,8 @@ describe("Agenda day", () => {
 		};
 		expect(onDay("2026-10-06")).toEqual(["# -", "    periodNote | Daily note | create | 2026-10-06.md", "# scheduled", "# -", "    Update my claude.md files | [Doing] | 2/5 | deadline 4 days left"]);
 		expect(onDay("2026-10-01")).toEqual([
+			"# -",
+			"    periodNote | Week note | 2026-W40.md | 1/3",
 			"# - {Nothing scheduled}",
 			"    periodNote | Daily note | 2026-10-01.md | Two tab bar options sketched; Other stays as the fifth tab. | 1 open | 1/2",
 		]);
@@ -81,13 +85,34 @@ describe("Agenda day", () => {
 
 	it("lists the note's listed lines on its card, in order", () => {
 		const noteLines = (model: ReturnType<typeof list>) => {
-			const row = model.sections[0]?.rows[0];
+			const row = model.sections.flatMap((section) => section.rows).find((candidate) => candidate.type === "periodNote" && candidate.name === "Daily note");
 			return row?.type === "periodNote" ? row.lines.map((line) => `[${line.marker}] ${line.title}${line.date ? ` ${line.date.text}` : ""}`) : null;
 		};
 		expect(noteLines(list(day, ctx))).toEqual(["[/] Draft the Starfall rules summary", "[ ] Book the Kombi’s roadworthy"]);
 		const body = ["- [-] Cancelled", "- [?] Icon", "- [x] Done", "- [ ] One >2026-10-01", "  - [ ] Nested", "> - [ ] Quoted", "- [ ] Two", "- [ ] Three", "- [ ] Four", "- [ ] Five", "- [ ] Six", "- [ ] Seven"].join("\n");
 		const index = new VaultIndex([makeItem("Periodic Notes/Daily Notes/2026-10-02.md", "createdDate: 2026-10-02", body)]);
 		expect(noteLines(list(day, context(index, today)))).toEqual(["[ ] One 1 Oct", "[ ] Two", "[ ] Three", "[ ] Four", "[ ] Five", "[ ] Six", "[ ] Seven"]);
+	});
+
+	describe("week note card", () => {
+		const weekCard = (files: [string, string?][], extra: Partial<ReturnType<typeof context>["notes"]> = {}, options = {}): string[] => {
+			const index = new VaultIndex(files.map(([path, body]) => makeItem(path, "createdDate: 2026-10-02", body ?? "")));
+			const ctx = context(index, today, { notes: { names: defaultDailyNoteNames, weekNotes: true, ...extra } });
+			return list(day, ctx, options).sections.flatMap((section) => section.rows).filter((row) => row.type === "periodNote").map((row) => (row.type === "periodNote" ? row.name : ""));
+		};
+		const daily: [string, string] = ["Periodic Notes/Daily Notes/2026-10-02.md", "- [ ] A"];
+		const weekly = (body: string): [string, string] => ["Periodic Notes/Weekly Notes/2026-W40.md", body];
+
+		it("comes before the daily note when the week note has a checkbox", () => {
+			expect(weekCard([daily, weekly("- [x] Done")])).toEqual(["Week note", "Daily note"]);
+		});
+
+		it("is absent without checkboxes, without a week note, with week notes off, or with tags picked", () => {
+			expect(weekCard([daily, weekly("Just text")])).toEqual(["Daily note"]);
+			expect(weekCard([daily])).toEqual(["Daily note"]);
+			expect(weekCard([daily, weekly("- [ ] Box")], { weekNotes: false })).toEqual(["Daily note"]);
+			expect(weekCard([daily, weekly("- [ ] Box")], {}, { picked: new Set(["work"]) })).toEqual(["Daily note"]);
+		});
 	});
 
 	it("says nothing is scheduled on an empty day", () => {

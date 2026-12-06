@@ -177,6 +177,9 @@ function agendaList(ctx: ListContext, options: ListOptions): ListModel {
 	const grouping = groupingOf("agenda", options.groupings);
 	const title = plain("agenda:day", [periodNoteRow(ctx, selection)]);
 	const sections = [title];
+	const week: AgendaSelection = { kind: "week", week: selection.date.isoWeek };
+	const weekCard = ctx.notes.weekNotes && !filter.isActive ? weekNote(index, week.week, ctx.notes.names) : null;
+	if (weekCard && subtasksOf(weekCard).total > 0) sections.unshift(plain("agenda:week", [periodNoteRow(ctx, week)]));
 	const repeats = allOccurrences(index, selection.date, selection.date, today).filter((occurrence) => filter.matches(occurrence.item));
 	const notes = fromNotes(ctx, "agenda", ctx.notes.noteSubtasks ? noteSubtasksOn(index, selection.date, today) : [], { dates: "agenda" }, options);
 	if (all.length === 0 && repeats.length === 0 && !notes) title.message = "Nothing scheduled";
