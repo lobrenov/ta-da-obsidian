@@ -267,7 +267,6 @@ function weekSections(ctx: ListContext, week: ISOWeek, options: ListOptions): Se
 			summary: [due > 0 ? `${due} due` : null, repeating.length > 0 ? `${repeating.length} ${repeating.length === 1 ? "repeat" : "repeats"}` : null].filter((part) => part !== null).join(" · "),
 			today: date.equals(today),
 			hasOpenTasks: marks.get(date.toString())?.hasOpenTasks === true,
-			hasOpenBoxes: marks.get(date.toString())?.hasOpenBoxes === true,
 			note: note ? (note.summary ?? "") : "No note",
 			hasNote: note !== null,
 			firstRepeat: due > 0 || note?.summary ? null : (repeating[0]?.title ?? null),

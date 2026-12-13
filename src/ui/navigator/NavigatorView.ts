@@ -818,9 +818,9 @@ export class NavigatorView extends ItemView {
 		for (const initial of ["W", ...strip.initials]) initials.createSpan({ text: initial });
 		for (const row of strip.rows) {
 			const line = grid.createDiv({ cls: "ta-da-strip-row" });
-			const week = line.createEl("button", { cls: `ta-da-strip-cell is-week${row.week.selected ? " is-selected" : ""}${row.week.hasNote ? " has-note" : ""}`, attr: { "aria-label": `Week ${row.week.label}${row.week.hasNote ? ", note" : ""}` } });
+			const week = line.createEl("button", { cls: `ta-da-strip-cell is-week${row.week.selected ? " is-selected" : ""}`, attr: { "aria-label": `Week ${row.week.label}${row.week.hasNote ? ", note" : ""}` } });
 			week.createSpan({ cls: "ta-da-strip-number", text: row.week.label });
-			week.createSpan({ cls: "ta-da-strip-dots" });
+			this.dots(week, { hasNote: row.week.hasNote, hasOpenTasks: false });
 			week.addEventListener("click", () => this.setAgenda({ selection: { kind: "week", week: row.week.week } }));
 			for (const day of row.days) {
 				const cell = line.createEl("button", {
@@ -1090,11 +1090,11 @@ export class NavigatorView extends ItemView {
 		if (path !== null) this.openPath(path);
 	}
 
-	/** The ring for a day's unchecked boxes, then the dot for open tasks. */
-	private dots(parent: HTMLElement, marks: { hasOpenBoxes: boolean; hasOpenTasks: boolean }): void {
+	/** The full dot for a note, then the open dot (a ring) for something open due. */
+	private dots(parent: HTMLElement, marks: { hasNote: boolean; hasOpenTasks: boolean }): void {
 		const dots = parent.createSpan({ cls: "ta-da-strip-dots" });
-		if (marks.hasOpenBoxes) dots.createSpan({ cls: "ta-da-dot is-ring" });
-		if (marks.hasOpenTasks) dots.createSpan({ cls: "ta-da-dot" });
+		if (marks.hasNote) dots.createSpan({ cls: "ta-da-dot" });
+		if (marks.hasOpenTasks) dots.createSpan({ cls: "ta-da-dot is-ring" });
 	}
 
 	/**

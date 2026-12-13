@@ -101,9 +101,8 @@ export interface AgendaDayRowModel {
 	/** `3 due`, or nothing. */
 	summary: string;
 	today: boolean;
+	/** Something open is due that day, an unchecked box in its daily note included. */
 	hasOpenTasks: boolean;
-	/** The day's daily note has unchecked boxes. */
-	hasOpenBoxes: boolean;
 	/** The daily note's first paragraph, or `No note`. */
 	note: string;
 	hasNote: boolean;

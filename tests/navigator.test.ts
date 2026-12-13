@@ -154,9 +154,9 @@ describe("Agenda week", () => {
 			"    day | Mon 28",
 			"    day | Tue 29",
 			"    day | Wed 30",
-			"    day | Thu 1 | ring",
+			"    day | Thu 1 | dot | ring",
 			"    day | Fri 2 | 7 due | dot | ring | today",
-			"    day | Sat 3 | 1 due | dot",
+			"    day | Sat 3 | 1 due | ring",
 			"    day | Sun 4",
 			"# Due this week",
 			"    Frontmatter schema for tasks and projects | [Done] | in Ta Da MVP",
@@ -193,7 +193,7 @@ describe("Agenda week", () => {
 		const elsewhere = { dailyFolder: "Journal", weekFolder: "Weeks" };
 		const moved = list({ kind: "agenda" }, context(index, today, { agenda: { selection, monthOpen: false }, notes: { names: elsewhere, weekNotes: true } }));
 		expect(moved.sections[0]?.rows).toMatchObject([{ path: null, target: "Weeks/2026-W40.md" }]);
-		expect(describeList(moved).filter((line) => line.includes("ring"))).toEqual([]);
+		expect(describeList(moved).filter((line) => line.includes("| dot"))).toEqual([]);
 	});
 
 	it("lists a task on each of its dates in the week", () => {

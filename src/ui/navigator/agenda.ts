@@ -75,11 +75,11 @@ export interface DayCell {
 	today: boolean;
 	/** Outside the strip's month, or before today. */
 	faded: boolean;
-	/** An open task is due or at its deadline that day. */
+	/** Something open is due that day: the strip's open dot. */
 	hasOpenTasks: boolean;
-	/** The day's daily note has unchecked boxes: the strip's ring. */
-	hasOpenBoxes: boolean;
-	/** For the screen reader: `Today, Fri 2, open items in the note, tasks due`. */
+	/** The day has a daily note: the strip's full dot. */
+	hasNote: boolean;
+	/** For the screen reader: `Today, Fri 2, note, open items due`. */
 	aria: string;
 }
 
@@ -87,7 +87,7 @@ export interface WeekCell {
 	week: ISOWeek;
 	label: string;
 	selected: boolean;
-	/** Week notes are on and the week has one: its number shows in the link colour. */
+	/** Week notes are on and the week has one: a full dot under its number. */
 	hasNote: boolean;
 }
 
@@ -129,7 +129,7 @@ export function buildStrip(index: VaultIndex, state: AgendaState, today: LocalDa
 		days: week.days.map((date): DayCell => {
 			const isToday = date.equals(today);
 			const hasOpenTasks = marks.get(date.toString())?.hasOpenTasks === true;
-			const hasOpenBoxes = marks.get(date.toString())?.hasOpenBoxes === true;
+			const hasNote = marks.get(date.toString())?.hasNote === true;
 			return {
 				date,
 				label: String(date.day),
@@ -137,8 +137,8 @@ export function buildStrip(index: VaultIndex, state: AgendaState, today: LocalDa
 				today: isToday,
 				faded: date.month !== anchor.month || date.compare(today) < 0,
 				hasOpenTasks,
-				hasOpenBoxes,
-				aria: `${isToday ? "Today, " : ""}${weekdayNames[date.weekday - 1]} ${date.day}${hasOpenBoxes ? ", open items in the note" : ""}${hasOpenTasks ? ", tasks due" : ""}`,
+				hasNote,
+				aria: `${isToday ? "Today, " : ""}${weekdayNames[date.weekday - 1]} ${date.day}${hasNote ? ", note" : ""}${hasOpenTasks ? ", open items due" : ""}`,
 			};
 		}),
 	}));

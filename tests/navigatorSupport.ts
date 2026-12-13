@@ -60,7 +60,7 @@ function rowText(row: ListRow): string {
 		case "dateMatch":
 			return ["dateMatch", row.title, row.name, row.exists ? null : "new"].filter((part) => part !== null).join(" | ");
 		case "day":
-			return ["day", row.label, row.summary || null, row.hasOpenTasks ? "dot" : null, row.hasOpenBoxes ? "ring" : null, row.today ? "today" : null].filter((part) => part !== null).join(" | ");
+			return ["day", row.label, row.summary || null, row.hasNote ? "dot" : null, row.hasOpenTasks ? "ring" : null, row.today ? "today" : null].filter((part) => part !== null).join(" | ");
 		case "subtaskCard":
 			return [
 				"subtasks",

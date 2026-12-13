@@ -1513,9 +1513,9 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 24px;
+	width: 30px;
 	height: 22px;
-	border-radius: 11px;
+	border-radius: 6px;
 	font-size: 13px;
 	font-weight: var(--font-medium);
 }
@@ -1529,6 +1529,16 @@
 
 .ta-da-navigator .ta-da-strip-cell.is-faded {
 	color: var(--text-muted);
+}
+
+@media (hover: hover) {
+	.ta-da-navigator .ta-da-strip-cell:hover {
+		background: transparent;
+	}
+
+	.ta-da-navigator .ta-da-strip-cell:hover .ta-da-strip-number {
+		background: var(--background-modifier-hover);
+	}
 }
 
 .ta-da-navigator .ta-da-strip-cell.is-today .ta-da-strip-number {
@@ -1565,10 +1575,6 @@
 	box-sizing: border-box;
 	border: 1px solid var(--ta-da-due);
 	background: transparent;
-}
-
-.ta-da-navigator .ta-da-strip-cell.is-week.has-note .ta-da-strip-number {
-	color: var(--ta-da-link);
 }
 
 .ta-da-navigator .ta-da-strip-cell.is-week.is-selected .ta-da-strip-number {

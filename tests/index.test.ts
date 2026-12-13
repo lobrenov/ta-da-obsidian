@@ -404,14 +404,17 @@ describe("daily notes", () => {
 		]);
 		const marks = q.dayMarks(index, today, date("2026-10-08"), today);
 		expect(Object.fromEntries(marks)).toEqual({
-			"2026-10-02": { hasOpenTasks: true, hasOpenBoxes: true },
-			"2026-10-03": { hasOpenTasks: false, hasOpenBoxes: true },
-			"2026-10-04": { hasOpenTasks: true, hasOpenBoxes: false },
+			"2026-10-02": { hasOpenTasks: true, hasNote: true },
+			"2026-10-03": { hasOpenTasks: true, hasNote: true },
+			"2026-10-04": { hasOpenTasks: true, hasNote: false },
+			"2026-10-05": { hasOpenTasks: false, hasNote: true },
+			"2026-10-06": { hasOpenTasks: false, hasNote: true },
+			"2026-10-07": { hasOpenTasks: false, hasNote: true },
 		});
 		expect(q.dayMarks(index, today, today.addingDays(-1), today).size).toBe(0);
 		const elsewhere = q.dayMarks(index, today, date("2026-10-08"), today, { dailyFolder: "Journal", weekFolder: "Weeks" });
 		expect(Object.keys(Object.fromEntries(elsewhere))).toEqual(["2026-10-02", "2026-10-04"]);
-		expect(elsewhere.get("2026-10-02")?.hasOpenBoxes).toBe(false);
+		expect(elsewhere.get("2026-10-02")?.hasNote).toBe(false);
 	});
 });
 
@@ -507,8 +510,8 @@ describe("a task on the Agenda", () => {
 
 	it("marks today", () => {
 		expect(Object.fromEntries(q.dayMarks(index, today, date("2026-10-31"), today))).toEqual({
-			"2026-10-02": { hasOpenTasks: true, hasOpenBoxes: false },
-			"2026-10-20": { hasOpenTasks: true, hasOpenBoxes: false },
+			"2026-10-02": { hasOpenTasks: true, hasNote: false },
+			"2026-10-20": { hasOpenTasks: true, hasNote: false },
 		});
 	});
 });

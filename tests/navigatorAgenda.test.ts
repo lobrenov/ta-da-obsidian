@@ -83,15 +83,15 @@ describe("the strip", () => {
 		]);
 		const cells = buildStrip(index, state(day("2026-10-02")), today, notes).rows[0]?.days ?? [];
 		expect(cells.map((cell) => cell.hasOpenTasks)).toEqual([false, false, false, false, false, true, true]);
-		expect(cells[5]?.aria).toBe("Sat 3, tasks due");
+		expect(cells[5]?.aria).toBe("Sat 3, open items due");
 	});
 
 	it("draws the same dots on DesignVault as the days have open tasks", () => {
 		const cells = buildStrip(loadFixtureIndex("DesignVault"), state(day("2026-10-02")), today, notes).rows[0]?.days ?? [];
-		expect(cells.filter((cell) => cell.hasOpenTasks).map((cell) => cell.label)).toEqual(["2", "3"]);
+		expect(cells.filter((cell) => cell.hasOpenTasks).map((cell) => cell.label)).toEqual(["1", "2", "3"]);
 	});
 
-	it("rings a day whose daily note has unchecked boxes, and not one whose boxes are all checked", () => {
+	it("marks a day with a daily note, and as open when the note has unchecked boxes", () => {
 		const note = (name: string, body: string) => makeItem(`Periodic Notes/Daily Notes/${name}.md`, "createdDate: 2026-10-02\ntags: []", body);
 		const index = new VaultIndex([
 			note("2026-10-02", "- [ ] a\n- [x] b\n"),
@@ -99,17 +99,18 @@ describe("the strip", () => {
 			makeItem("Ta Da/tasks/Open.md", "type: task\nstatus: Doing\ndueDate: 2026-10-02"),
 		]);
 		const cells = buildStrip(index, state(day("2026-10-02")), today, notes).rows[0]?.days ?? [];
-		expect(cells.map((cell) => cell.hasOpenBoxes)).toEqual([false, false, false, false, true, false, false]);
-		expect(cells[4]).toMatchObject({ hasOpenTasks: true, aria: "Today, Fri 2, open items in the note, tasks due" });
+		expect(cells.map((cell) => cell.hasNote)).toEqual([false, false, false, false, true, true, false]);
+		expect(cells[4]).toMatchObject({ hasOpenTasks: true, aria: "Today, Fri 2, note, open items due" });
+		expect(cells[5]).toMatchObject({ hasOpenTasks: false, aria: "Sat 3, note" });
 		const elsewhere = buildStrip(index, state(day("2026-10-02")), today, { names: { dailyFolder: "Journal", weekFolder: "Weeks" }, weekNotes: true });
-		expect(elsewhere.rows[0]?.days.some((cell) => cell.hasOpenBoxes)).toBe(false);
+		expect(elsewhere.rows[0]?.days.some((cell) => cell.hasNote)).toBe(false);
 	});
 
 	it("follows the note's boxes as the index patches them", () => {
 		const text = (box: string) => `---\ncreatedDate: 2026-10-02\ntags: []\n---\n- [${box}] a\n`;
 		const path = "Periodic Notes/Daily Notes/2026-10-02.md";
 		const index = new VaultIndex([parseItem(text(" "), path) as Item]);
-		const ring = (): boolean | undefined => buildStrip(index, state(day("2026-10-02")), today, notes).rows[0]?.days[4]?.hasOpenBoxes;
+		const ring = (): boolean | undefined => buildStrip(index, state(day("2026-10-02")), today, notes).rows[0]?.days[4]?.hasOpenTasks;
 		expect(ring()).toBe(true);
 		index.update(parseItem(text("x"), path) as Item);
 		expect(ring()).toBe(false);

@@ -45,10 +45,13 @@ export interface Occurrence {
 
 /** What a date shows in the Agenda's strip, month and week rows. */
 export interface DayMarks {
-	/** An open task is due or at its deadline that day. */
+	/**
+	 * Something open is due that day: a task due or at its deadline, an occurrence, a listed subtask line, or an unchecked
+	 * box in that day's daily note.
+	 */
 	hasOpenTasks: boolean;
-	/** That day's daily note has unchecked boxes. */
-	hasOpenBoxes: boolean;
+	/** That day has a daily note. */
+	hasNote: boolean;
 }
 
 // The saved queries behind the sidebar domains. `today` is always passed in. Today, Upcoming and Loose list tasks;
@@ -87,7 +90,8 @@ export function agendaWeek(index: VaultIndex, week: ISOWeek): AgendaEntry[] {
 /**
  * For each date from `from` through `through` that has either mark. An open task on the Agenda marks today. An occurrence marks its day like an open task, except
  * those of `every day` and `every weekday` rules. A listed subtask line with a due date marks its day as an open task does,
- * unless `includingSubtasks` is false. The daily note is looked up by `names`.
+ * unless `includingSubtasks` is false, and so does an unchecked box in the day's daily note. The daily note, looked up by
+ * `names`, also gives its day `hasNote`.
  */
 export function dayMarks(
 	index: VaultIndex,
@@ -102,7 +106,7 @@ export function dayMarks(
 	const marksFor = (date: LocalDate): DayMarks => {
 		let entry = marks.get(date.toString());
 		if (!entry) {
-			entry = { hasOpenTasks: false, hasOpenBoxes: false };
+			entry = { hasOpenTasks: false, hasNote: false };
 			marks.set(date.toString(), entry);
 		}
 		return entry;
@@ -129,7 +133,10 @@ export function dayMarks(
 	for (let offset = 0; offset <= days; offset++) {
 		const date = from.addingDays(offset);
 		const note = dailyNote(index, date, names);
-		if (note && openCheckboxCount(note) > 0) marksFor(date).hasOpenBoxes = true;
+		if (!note) continue;
+		const entry = marksFor(date);
+		entry.hasNote = true;
+		if (openCheckboxCount(note) > 0) entry.hasOpenTasks = true;
 	}
 	return marks;
 }

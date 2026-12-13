@@ -133,7 +133,7 @@ describe("the Agenda's dots", () => {
 		const dots = (notes: { noteSubtasks?: boolean }): string[] =>
 			buildStrip(index, state, today, { names: { dailyFolder: "Periodic Notes/Daily Notes", weekFolder: "Periodic Notes/Weekly Notes" }, weekNotes: true, ...notes }).rows[0]!.days.filter((day) => day.hasOpenTasks).map((day) => day.date.toString());
 		expect(dots({ noteSubtasks: true })).toEqual(["2026-09-30", "2026-10-02", "2026-10-03", "2026-10-04"]);
-		expect(dots({ noteSubtasks: false })).toEqual([]);
+		expect(dots({ noteSubtasks: false })).toEqual(["2026-10-02"]);
 	});
 });
 
