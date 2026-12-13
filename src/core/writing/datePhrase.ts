@@ -31,6 +31,13 @@ export function isAgenda(text: string): boolean {
 	return characters(phrase).length >= 2 && "agenda".startsWith(phrase);
 }
 
+/** Whether the text clears the date: "clear" or "none", or a start of "clear" from "cl" or of "none" from "non" ("no" starts "november"). */
+export function isClearPhrase(text: string): boolean {
+	const phrase = words(text).join(" ");
+	const count = characters(phrase).length;
+	return (count >= 2 && hasPrefixCharacters("clear", phrase)) || (count >= 3 && hasPrefixCharacters("none", phrase));
+}
+
 const hourPattern = /^[0-9]{1,2}$/;
 
 /** "fri 3", while "fri 3pm" is typed: a named day and an hour. */

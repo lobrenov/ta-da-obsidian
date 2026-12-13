@@ -9,7 +9,7 @@ import { parseItem } from "../src/core/parsing/parseItem";
 import { lineRange, maxRange } from "../src/core/syntax/ranges";
 import * as checklist from "../src/core/writing/checklistEditor";
 import * as completion from "../src/core/writing/completion";
-import { type DayOrder, isAgenda, parseDatePhrase } from "../src/core/writing/datePhrase";
+import { type DayOrder, isAgenda, isClearPhrase, parseDatePhrase } from "../src/core/writing/datePhrase";
 import { parseWeekPhrase } from "../src/core/writing/weekPhrase";
 import * as fileNaming from "../src/core/writing/fileNaming";
 import * as frontmatter from "../src/core/writing/frontmatterEditor";
@@ -122,6 +122,8 @@ function run(testCase: WriteCase, today: LocalDate): unknown {
 			return parseWeekPhrase(args.phrase as string, today)?.toString() ?? null;
 		case "DatePhrase.isAgenda":
 			return isAgenda(args.phrase as string);
+		case "DatePhrase.isClear":
+			return isClearPhrase(args.phrase as string);
 		case "SubtaskExtraction.extract": {
 			let location = 0;
 			for (let line = 0; line < (args.lineIndex as number); line++) location = maxRange(lineRange(input, location));

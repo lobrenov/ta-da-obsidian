@@ -5,7 +5,7 @@ import type { Item } from "../../core/model/item";
 import { LocalDate } from "../../core/model/localDate";
 import { RepeatRule } from "../../core/model/repeatRule";
 import { firstDate } from "../../core/model/repeatRuleNext";
-import { isAgenda, parseDatePhrase, type DayOrder } from "../../core/writing/datePhrase";
+import { isAgenda, isClearPhrase, parseDatePhrase, type DayOrder } from "../../core/writing/datePhrase";
 import { type ParentChoice, type TagChoice } from "./choices";
 import { element, icon } from "./dom";
 import { dateLabel, weekdayDayMonth } from "./headerModel";
@@ -98,7 +98,7 @@ export interface DateAgenda {
 }
 
 /**
- * A date picker: a typed phrase, an Agenda? switch with `agenda`, and a month grid. Clear shows when a date is set. With `repeat`, a phrase
+ * A date picker: a typed phrase, an Agenda? switch with `agenda`, and a month grid. Clear shows when a date is set; "clear" typed and ↵ clears it. With `repeat`, a phrase
  * starting with `every` is a rule, the month shows its coming dates, and a Repeat section under it holds Stop, When done
  * and Ends, which swaps the picker to the date the repeat ends.
  */
@@ -106,6 +106,8 @@ export class DateModal extends Modal {
 	private month: LocalDate;
 	private typed: LocalDate | null = null;
 	private typedRule: RepeatRule | null = null;
+	/** Whether the phrase is "clear" or "none", which ↵ clears the date with. */
+	private typedClear = false;
 	private rule: RepeatRule | null;
 	private ends = false;
 	private agendaOn: boolean;
@@ -165,6 +167,7 @@ export class DateModal extends Modal {
 			if (this.ends && this.typed) this.setEnd(this.typed);
 			else if (this.typedAgenda) this.setAgenda(true, true);
 			else if (this.typedRule) this.setRule(this.typedRule);
+			else if (this.typedClear) this.pick(null);
 			else if (this.typed && !this.ends) this.pick(this.typed);
 			else return;
 			event.preventDefault();
@@ -242,6 +245,7 @@ export class DateModal extends Modal {
 		this.typed = null;
 		this.typedRule = null;
 		this.typedAgenda = false;
+		this.typedClear = false;
 		if (phrase.trim() === "") {
 			this.note.textContent = "";
 		} else if (this.agenda && !this.ends && isAgenda(phrase)) {
@@ -253,6 +257,9 @@ export class DateModal extends Modal {
 			this.typedRule = start ? rule : null;
 			this.note.textContent = start ? `From ${weekdayDayMonth(start)}` : "No match";
 			this.month = (this.shownDate ?? this.today).startOfMonth;
+		} else if (!this.ends && isClearPhrase(phrase)) {
+			this.typedClear = true;
+			this.note.textContent = "Clear";
 		} else {
 			this.typed = parseDatePhrase(phrase, this.today, this.dayOrder, this.firstWeekday);
 			this.note.textContent = this.typed ? dateLabel(this.typed, this.today) : "No match";
@@ -288,6 +295,7 @@ export class DateModal extends Modal {
 		this.typed = null;
 		this.typedRule = null;
 		this.typedAgenda = false;
+		this.typedClear = false;
 		this.input.value = "";
 		this.note.textContent = "";
 		this.month = (this.shownDate ?? this.today).startOfMonth;
