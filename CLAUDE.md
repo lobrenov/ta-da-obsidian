@@ -4,7 +4,7 @@ Obsidian plugin (id `ta-da`) for Ta Da's tasks, projects and areas, over the sam
 
 - Repo: https://github.com/lobrenov/ta-da-obsidian (public; `origin`)
 - Ta Da repo, cloned beside this one at `../ta-da-swift`: the build plan (`docs/build plans/archive/Obsidian POC.md`), the file format (`docs/file-format.md`, the source of truth) and the architecture (`docs/architecture.md`, Obsidian section).
-- Design: the canvas's Obsidian POC page, https://claude.ai/artifact/A7c33hg9HUKz41u3wbki3V.
+- Design: the design canvas's Obsidian POC page (linked in `CLAUDE.local.md`).
 
 ## Commands
 - Test: `npm test` (Vitest). `TADA_REPO=<path>` points the tests at a Ta Da checkout other than `../ta-da-swift`.
