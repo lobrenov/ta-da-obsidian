@@ -42,6 +42,8 @@ import { carrierCount, deleteTagEverywhere, failureMessage, renameTagEverywhere,
 
 /** The width below which one pane shows at a time; the same as the container query in `styles.css`. */
 
+type NewKind = "area" | "project" | "task";
+
 export interface NavigatorDeps {
 	taDaIndex: TaDaIndex;
 	/** `.trash/`'s items, which the Tasks view shows. */
@@ -218,23 +220,15 @@ export class NavigatorView extends ItemView {
 			searchEl.addEventListener("keydown", (event) => this.onSearchKey(event));
 			this.searchEl = searchEl;
 			this.navBodyEl = nav.createDiv({ cls: "ta-da-nav-body" });
-			if (this.kind === "tasks") {
-				const footer = nav.createDiv({ cls: "ta-da-nav-footer" });
-				for (const [kind, label] of [["area", "New area"], ["project", "New project"]] as const) {
-					const button = footer.createEl("button", { cls: "ta-da-nav-new" });
-					setIcon(button.createSpan({ cls: "ta-da-nav-new-icon" }), "plus");
-					button.createSpan({ text: label });
-					button.addEventListener("click", () => this.deps.newTask({ domain: { kind: "loose" }, selection: this.agenda.selection, kind }));
-				}
-			}
+			nav.addEventListener("contextmenu", (event) => this.backgroundMenu(event, { domain: { kind: "loose" }, selection: this.agenda.selection }, ["area", "project", "task"]));
 		}
 
 		this.listPaneEl = root.createDiv({ cls: "ta-da-list-pane", attr: { tabindex: "0" } });
 		this.listPaneEl.addEventListener("keydown", (event) => this.onListKey(event));
+		this.listPaneEl.addEventListener("contextmenu", (event) => this.backgroundMenu(event, this.newTaskContext(), this.listNewKinds()));
 		this.listHeadEl = this.listPaneEl.createDiv({ cls: "ta-da-list-head" });
 		this.listBodyEl = this.listPaneEl.createDiv({ cls: "ta-da-list-body" });
 
-		this.addAction("plus", "New task", () => this.deps.newTask(this.newTaskContext()));
 		if (this.kind === "agenda") return;
 		this.collapseEl = this.addAction("panel-left-close", "Hide list pane", () => {
 			void this.deps.settings.update({ collapseListPane: !this.deps.settings.data.collapseListPane });
@@ -278,6 +272,38 @@ export class NavigatorView extends ItemView {
 	/** What a new task is prefilled from: the list shown, and the Agenda's selection. */
 	newTaskContext(): { domain: Domain; selection: AgendaState["selection"] } {
 		return { domain: this.effectiveDomain(), selection: this.agenda.selection };
+	}
+
+	/** What the list pane's right-click menu can make: in a project, a task; in an area, also a project; elsewhere, also an area. */
+	private listNewKinds(): NewKind[] {
+		const { kind } = this.effectiveDomain();
+		if (kind === "project") return ["task"];
+		if (kind === "area") return ["project", "task"];
+		return this.kind === "agenda" ? ["task"] : ["area", "project", "task"];
+	}
+
+	/** The New area, New project and New task menu of a right-click that no row or header took; `context` fills what it makes. */
+	private backgroundMenu(event: MouseEvent, context: NewTaskContext, kinds: NewKind[]): void {
+		if (event.defaultPrevented || (event.target as Element | null)?.closest?.("input, textarea")) return;
+		event.preventDefault();
+		this.newMenu(event, context, kinds);
+	}
+
+	private newMenu(event: MouseEvent, context: NewTaskContext, kinds: NewKind[]): void {
+		const menu = new Menu();
+		for (const kind of kinds) {
+			menu.addItem((item) => item.setTitle(`New ${kind}`).setIcon("plus").onClick(() => this.deps.newTask(kind === "task" ? context : { ...context, kind })));
+		}
+		menu.showAtMouseEvent(event);
+	}
+
+	/** A group header's right-click menu in the Agenda: New task in its project or area. */
+	private headerMenu(el: HTMLElement, kind: "project" | "area", path: string): void {
+		if (this.kind !== "agenda" || isLoggedPath(path)) return;
+		el.addEventListener("contextmenu", (event) => {
+			event.preventDefault();
+			this.newMenu(event, { domain: { kind, path }, selection: this.agenda.selection }, ["task"]);
+		});
 	}
 
 	private context(): ListContext {
@@ -629,6 +655,12 @@ export class NavigatorView extends ItemView {
 		self.createDiv({ cls: `tree-item-inner${item.strong ? " is-strong" : ""}`, text: item.label });
 		if (item.count !== null && item.count > 0) self.createDiv({ cls: "tree-item-flair-outer" }).createSpan({ cls: "tree-item-flair", text: String(item.count) });
 		self.addEventListener("click", () => this.show(item.domain));
+		if (item.domain.kind === "loose") {
+			self.addEventListener("contextmenu", (event) => {
+				event.preventDefault();
+				this.newMenu(event, { domain: { kind: "loose" }, selection: this.agenda.selection }, ["task"]);
+			});
+		}
 		if (item.domain.kind === "project" || item.domain.kind === "area") {
 			const { path } = item.domain;
 			this.dropTarget(self, { kind: item.domain.kind, path });
@@ -729,7 +761,6 @@ export class NavigatorView extends ItemView {
 		if (file) this.iconButton(actions, "file-text", file.label, () => this.openPath(file.path));
 		this.groupButton(actions, list);
 		this.logNowButton(actions, header);
-		if (list.domain.kind === "project") this.newTaskButton(actions);
 		for (const line of header.lines) head.createDiv({ cls: "ta-da-list-line", text: line });
 		if (header.chips.length > 0) {
 			const chips = head.createDiv({ cls: "ta-da-chips" });
@@ -810,7 +841,6 @@ export class NavigatorView extends ItemView {
 		const next = stepper.createEl("button", { attr: { "aria-label": `Next ${strip.unit}` } });
 		setIcon(next, "chevron-right");
 		next.addEventListener("click", () => this.stepAgenda(1));
-		this.newTaskButton(controls);
 
 		head.createDiv({ cls: "ta-da-strip-title", text: strip.title });
 		const grid = head.createDiv({ cls: "ta-da-strip", attr: { role: "grid" } });
@@ -832,11 +862,6 @@ export class NavigatorView extends ItemView {
 				cell.addEventListener("click", () => this.setAgenda({ selection: { kind: "day", date: day.date } }));
 			}
 		}
-	}
-
-	/** New task, filled from the list shown. */
-	private newTaskButton(parent: HTMLElement): void {
-		this.iconButton(parent, "plus", "New task", () => this.deps.newTask(this.newTaskContext()));
 	}
 
 	private iconButton(parent: HTMLElement, icon: string, label: string, onClick: (event: MouseEvent) => void): void {
@@ -889,6 +914,7 @@ export class NavigatorView extends ItemView {
 				el.createSpan({ cls: "ta-da-group-title", text: header.title });
 				if (header.count > 0) el.createSpan({ cls: "ta-da-group-count", text: String(header.count) });
 				el.addEventListener("click", () => (isLoggedPath(header.path) ? this.openPath(header.path) : this.show({ kind: "area", path: header.path })));
+				this.headerMenu(el, "area", header.path);
 				break;
 			}
 			case "project": {
@@ -898,6 +924,7 @@ export class NavigatorView extends ItemView {
 				if (header.area) el.createSpan({ cls: "ta-da-group-area", text: header.area });
 				if (header.count > 0) el.createSpan({ cls: "ta-da-group-count", text: String(header.count) });
 				el.addEventListener("click", () => (isLoggedPath(header.path) ? this.openPath(header.path) : this.show({ kind: "project", path: header.path })));
+				this.headerMenu(el, "project", header.path);
 				break;
 			}
 			case "loose": {
